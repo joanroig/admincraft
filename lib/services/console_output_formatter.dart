@@ -22,6 +22,8 @@ class ConsoleOutputFormatter {
   static String sanitize(String line) => line
       .replaceAll(RegExp(r'\x1B\[[0-?]*[ -/]*[@-~]'), '')
       .replaceAll(RegExp(r'\x1B\][^\x07]*(?:\x07|\x1B\\)'), '')
+      // Paper's interactive console redraws its prompt before log entries.
+      .replaceFirst(RegExp(r'^>\.{4}\r(?=\[)'), '')
       .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1A\x1C-\x1F\x7F]'), '');
 
   /// Conservative, repetitive server messages that do not describe a player,
@@ -39,9 +41,15 @@ class ConsoleOutputFormatter {
   ];
 
   static bool isCommonNoise(String line) {
-    final message = ConsoleParser.stripPrefix(
-      stripUserCommandMarker(sanitize(line)),
-    ).trim().toLowerCase();
+    if (isUserCommand(line)) return false;
+    final clean = sanitize(line).trim();
+    // Only the normal lifecycle messages, never RCON errors or warnings.
+    if (RegExp(
+      r'^\[\d{2}:\d{2}:\d{2} INFO\]: Thread RCON Client /\S+ (?:started|shutting down)$',
+    ).hasMatch(clean)) {
+      return true;
+    }
+    final message = ConsoleParser.stripPrefix(clean).trim().toLowerCase();
     return commonNoiseFragments.any(message.contains) ||
         ConsoleParser.isGameruleReply(message) ||
         RegExp(r'^daytime is \d+$').hasMatch(message) ||
@@ -66,7 +74,14 @@ class ConsoleOutputFormatter {
 
   static String formatLine(String line, String timestampMode) {
     line = stripUserCommandMarker(sanitize(line));
-    if (timestampMode == 'hidden') return ConsoleParser.stripPrefix(line);
+    if (timestampMode == 'hidden') {
+      final javaPrefix = RegExp(
+        r'^\[\d{2}:\d{2}:\d{2} [A-Z]+\]:\s*',
+      ).firstMatch(line);
+      return javaPrefix == null
+          ? ConsoleParser.stripPrefix(line)
+          : line.substring(javaPrefix.end);
+    }
     if (timestampMode != 'short') return line;
 
     final match = RegExp(

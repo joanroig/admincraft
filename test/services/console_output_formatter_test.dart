@@ -39,6 +39,42 @@ Admincraft connected to bedrock bridge (commands, logs, restart)
     );
   });
 
+  test('Paper RCON lifecycle noise is optional and useful output remains', () {
+    const started =
+        '>....\r\x1b[K[09:20:19 INFO]: Thread RCON Client /172.22.0.2 started';
+    const stopped =
+        '>....\r\x1b[K[09:20:19 INFO]: Thread RCON Client /172.22.0.2 shutting down';
+    const warning =
+        '>....\r\x1b[K[09:20:19 WARN]: Thread RCON Client /172.22.0.2 failed';
+    const joined = '>....\r\x1b[K[09:20:19 INFO]: Alex joined the game';
+    final command = ConsoleOutputFormatter.markUserCommand(
+      'Thread RCON Client /172.22.0.2 started',
+    );
+    final output = '$started\n$stopped\n$warning\n$joined\n$command';
+
+    final filtered = ConsoleOutputFormatter.visibleLines(
+      output,
+      hideCommonNoise: true,
+    );
+    expect(filtered, hasLength(3));
+    expect(filtered.join('\n'), contains('failed'));
+    expect(filtered.join('\n'), contains('Alex joined'));
+    expect(filtered.last, command);
+    final all = ConsoleOutputFormatter.visibleLines(
+      output,
+      hideCommonNoise: false,
+    );
+    expect(all, hasLength(5));
+    expect(
+      all.first,
+      '[09:20:19 INFO]: Thread RCON Client /172.22.0.2 started',
+    );
+    expect(
+      ConsoleOutputFormatter.formatLine(all[3], 'hidden'),
+      'Alex joined the game',
+    );
+  });
+
   test('timestamp formatting is shared across server output surfaces', () {
     const line = '[2026-08-16 17:03:22:125 INFO] Server ready';
 

@@ -336,7 +336,7 @@ class _PreferencesViewState extends State<PreferencesView> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Hide routine server noise'),
                       subtitle: const Text(
-                        'Filters common background messages such as AutoCompaction. Important events and command responses remain visible.',
+                        'Filters routine messages such as AutoCompaction and Java RCON connections. Turn off to see them again.',
                       ),
                       value: _hideCommonConsoleNoise,
                       onChanged: (value) =>
