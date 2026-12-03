@@ -75,6 +75,18 @@ Admincraft connected to bedrock bridge (commands, logs, restart)
     );
   });
 
+  test('warning filter includes Java decoder exceptions', () {
+    const output =
+        '[21:22:30 INFO]: lost connection: DecoderException: Packet too large\n[21:23:00 INFO]: Server ready';
+    final lines = ConsoleOutputFormatter.visibleLines(
+      output,
+      hideCommonNoise: false,
+      filter: ConsoleLogFilter.warnings,
+    );
+    expect(lines, hasLength(1));
+    expect(lines.single, contains('DecoderException'));
+  });
+
   test('timestamp formatting is shared across server output surfaces', () {
     const line = '[2026-08-16 17:03:22:125 INFO] Server ready';
 

@@ -1,5 +1,7 @@
 import 'package:admincraft/services/console_parser.dart';
 
+enum ConsoleLogFilter { relevant, all, players, warnings }
+
 /// Applies the user's console presentation settings consistently everywhere
 /// server output is shown.
 class ConsoleOutputFormatter {
@@ -23,7 +25,7 @@ class ConsoleOutputFormatter {
       .replaceAll(RegExp(r'\x1B\[[0-?]*[ -/]*[@-~]'), '')
       .replaceAll(RegExp(r'\x1B\][^\x07]*(?:\x07|\x1B\\)'), '')
       // Paper's interactive console redraws its prompt before log entries.
-      .replaceFirst(RegExp(r'^>\.{4}\r(?=\[)'), '')
+      .replaceFirst(RegExp(r'^>\.{4}[\r\n]+(?=\[)'), '')
       .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1A\x1C-\x1F\x7F]'), '');
 
   /// Conservative, repetitive server messages that do not describe a player,
@@ -63,12 +65,28 @@ class ConsoleOutputFormatter {
     String output, {
     required bool hideCommonNoise,
     String containing = '',
+    ConsoleLogFilter filter = ConsoleLogFilter.all,
   }) {
     final needle = containing.trim().toLowerCase();
     return output.split('\n').map(sanitize).where((line) {
-      if (line.trim().isEmpty) return false;
+      if (line.trim().isEmpty || line.trim() == '>....') return false;
       if (hideCommonNoise && isCommonNoise(line)) return false;
-      return needle.isEmpty || line.toLowerCase().contains(needle);
+      final lower = line.toLowerCase();
+      if (filter == ConsoleLogFilter.players &&
+          !RegExp(
+            r'joined the game|left the game|player connected:|player disconnected:',
+            caseSensitive: false,
+          ).hasMatch(line)) {
+        return false;
+      }
+      if (filter == ConsoleLogFilter.warnings &&
+          !RegExp(
+            r'\bwarn(?:ing)?\b|\berror\b|exception|\bfailed\b',
+            caseSensitive: false,
+          ).hasMatch(line)) {
+        return false;
+      }
+      return needle.isEmpty || lower.contains(needle);
     }).toList();
   }
 
