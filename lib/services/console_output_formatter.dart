@@ -81,7 +81,7 @@ class ConsoleOutputFormatter {
       }
       if (filter == ConsoleLogFilter.warnings &&
           !RegExp(
-            r'\bwarn(?:ing)?\b|\berror\b|\bexception\b|\bfailed\b',
+            r'\bwarn(?:ing)?\b|\berror\b|exception|\bfailed\b',
             caseSensitive: false,
           ).hasMatch(line)) {
         return false;
