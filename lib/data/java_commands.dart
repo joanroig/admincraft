@@ -8,7 +8,11 @@ class JavaCommands {
   static final List<BedrockCommand> all = [
     ..._described,
     for (final name in _otherDedicatedCommands)
-      BedrockCommand(name, 'Use help $name for server syntax', 'More Java commands'),
+      BedrockCommand(
+        name,
+        'Use help $name for server syntax',
+        'More Java commands',
+      ),
   ];
 
   // Additional dedicated server roots from the Java 26.3 command report.
@@ -322,7 +326,7 @@ class JavaCommands {
       'World',
       args: [
         CommandArg('x y z', ArgType.position),
-        CommandArg('block', ArgType.item),
+        CommandArg('block', ArgType.block),
       ],
     ),
     BedrockCommand(
@@ -332,7 +336,7 @@ class JavaCommands {
       args: [
         CommandArg('from x y z', ArgType.position),
         CommandArg('to x y z', ArgType.position),
-        CommandArg('block', ArgType.item),
+        CommandArg('block', ArgType.block),
       ],
     ),
     BedrockCommand(

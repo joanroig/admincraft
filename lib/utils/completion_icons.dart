@@ -63,6 +63,7 @@ class CompletionIcons {
   static IconData forType(ArgType? type, String value) {
     switch (type) {
       case ArgType.item:
+      case ArgType.block:
         return forItem(value);
       case ArgType.player:
         return Icons.person;
@@ -85,6 +86,7 @@ class CompletionIcons {
   static Color colorFor(ArgType? type, ColorScheme scheme) {
     switch (type) {
       case ArgType.item:
+      case ArgType.block:
         return scheme.primary;
       case ArgType.player:
         return scheme.tertiary;

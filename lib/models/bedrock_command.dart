@@ -9,6 +9,9 @@ enum ArgType {
   /// An item or block identifier.
   item,
 
+  /// A Java block identifier, including blocks with no item form.
+  block,
+
   /// An entity identifier.
   entity,
 

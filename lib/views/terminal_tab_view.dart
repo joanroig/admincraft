@@ -571,7 +571,9 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
 
           // Items get their real pixel artwork; everything else keeps a
           // symbolic icon, since there is no artwork for a game rule.
-          final Widget avatar = suggestion.type == ArgType.item
+          final Widget avatar =
+              suggestion.type == ArgType.item ||
+                  suggestion.type == ArgType.block
               ? ItemIcon(suggestion.value, size: 18, fallbackColor: color)
               : Icon(
                   command != null

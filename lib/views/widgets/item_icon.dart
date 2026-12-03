@@ -15,15 +15,18 @@ class ItemIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final itemId = id.startsWith('minecraft:')
+        ? id.substring('minecraft:'.length)
+        : id;
     return Image.asset(
-      'assets/mcicons/$id.png',
+      'assets/mcicons/$itemId.png',
       width: size,
       height: size,
       // Pixel art: keep the hard edges instead of smoothing them away.
       filterQuality: FilterQuality.none,
       isAntiAlias: false,
       errorBuilder: (context, error, stack) => Icon(
-        CompletionIcons.forItem(id),
+        CompletionIcons.forItem(itemId),
         size: size,
         color: fallbackColor,
       ),

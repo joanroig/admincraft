@@ -4,6 +4,17 @@ import 'package:admincraft/utils/command_completion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Java completes registered items and blocks in their own arguments', () {
+    List<String> java(String input) => CommandCompletion.suggest(
+      input,
+      edition: MinecraftEdition.java,
+    ).map((candidate) => candidate.value).toList();
+
+    expect(java('give Alex minecraft:goat_h'), contains('minecraft:goat_horn'));
+    expect(java('setblock ~ ~ ~ water'), contains('water'));
+    expect(java('fill ~ ~ ~ ~1 ~1 ~1 poplar_p'), contains('poplar_planks'));
+    expect(java('give Alex water'), isNot(contains('water')));
+  });
   test('Bedrock browser covers the stable server command catalogue', () {
     final names = BedrockCommands.all.map((command) => command.name).toSet();
 

@@ -1,6 +1,7 @@
 import 'package:admincraft/data/bedrock_gamerules.dart';
 import 'package:admincraft/data/bedrock_ids.dart';
 import 'package:admincraft/data/java_ids.dart';
+import 'package:admincraft/data/java_registry.dart';
 import 'package:admincraft/data/minecraft_commands.dart';
 import 'package:admincraft/models/bedrock_command.dart';
 import 'package:admincraft/models/minecraft_edition.dart';
@@ -79,10 +80,21 @@ class CommandCompletion {
           .toList();
     }
 
-    final arg = command.argAt(argIndex);
+    final arg = edition == MinecraftEdition.java
+        ? _javaArgumentAt(command, argIndex)
+        : command.argAt(argIndex);
     if (arg == null) return const [];
 
     return _forArg(arg, prefix, onlinePlayers, edition, javaRegistryRules);
+  }
+
+  static CommandArg? _javaArgumentAt(BedrockCommand command, int wordIndex) {
+    for (final argument in command.args) {
+      final width = argument.type == ArgType.position ? 3 : 1;
+      if (wordIndex < width) return argument;
+      wordIndex -= width;
+    }
+    return command.argAt(command.args.length);
   }
 
   /// The command whose syntax should be displayed for [input], if any.
@@ -188,6 +200,7 @@ class CommandCompletion {
     MinecraftEdition edition,
     bool? javaRegistryRules,
   ) {
+    final java = edition == MinecraftEdition.java;
     switch (arg.type) {
       case ArgType.literal:
         return _rank(
@@ -202,30 +215,34 @@ class CommandCompletion {
           prefix,
         );
       case ArgType.item:
-        return _rank(
-          BedrockIds.items.map((i) => Completion(i, '', ArgType.item)).toList(),
+        return _identifiers(
+          java ? JavaRegistry.items : BedrockIds.items,
+          arg.type,
           prefix,
+          java,
         );
+      case ArgType.block:
+        return _identifiers(JavaRegistry.blocks, arg.type, prefix, java);
       case ArgType.entity:
-        return _rank(
-          BedrockIds.entities
-              .map((e) => Completion(e, '', ArgType.entity))
-              .toList(),
+        return _identifiers(
+          java ? JavaRegistry.entities : BedrockIds.entities,
+          arg.type,
           prefix,
+          java,
         );
       case ArgType.effect:
-        return _rank(
-          BedrockIds.effects
-              .map((e) => Completion(e, '', ArgType.effect))
-              .toList(),
+        return _identifiers(
+          java ? JavaRegistry.effects : BedrockIds.effects,
+          arg.type,
           prefix,
+          java,
         );
       case ArgType.enchantment:
-        return _rank(
-          BedrockIds.enchantments
-              .map((e) => Completion(e, '', ArgType.enchantment))
-              .toList(),
+        return _identifiers(
+          java ? JavaRegistry.enchantments : BedrockIds.enchantments,
+          arg.type,
           prefix,
+          java,
         );
       case ArgType.gamerule:
         final gamerules = edition == MinecraftEdition.java
@@ -257,6 +274,25 @@ class CommandCompletion {
       case ArgType.position:
         return const [];
     }
+  }
+
+  static List<Completion> _identifiers(
+    List<String> ids,
+    ArgType type,
+    String prefix,
+    bool java,
+  ) {
+    final namespaced = java && prefix.toLowerCase().startsWith('minecraft:');
+    final needle = namespaced ? prefix.substring('minecraft:'.length) : prefix;
+    final ranked = _rank([
+      for (final id in ids) Completion(id, '', type),
+    ], needle);
+    return namespaced
+        ? [
+            for (final item in ranked)
+              Completion('minecraft:${item.value}', '', type),
+          ]
+        : ranked;
   }
 
   /// Prefix matches first, then matches anywhere, so typing "sword" still
