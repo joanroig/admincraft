@@ -35,6 +35,8 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
   int _historyIndex = 0;
   late Model _model;
   List<Completion> _suggestions = const [];
+  Set<String>? _lastJavaCommandCatalog;
+  bool? _lastCommandsAllowed;
   bool _searchVisible = false;
   bool _showScrollToBottom = false;
   bool _consolePositionReady = false;
@@ -48,21 +50,26 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
   List<String> _cachedVisibleLines = const [];
 
   void _refreshSuggestions() {
-    setState(() {
-      _suggestions = CommandCompletion.suggest(
-        _commandController.text,
-        onlinePlayers: _model.onlinePlayers,
-        usage: _model.commandUsage,
-        edition: _model.minecraftEdition,
-        javaRegistryRules: _javaRegistryRules,
-        includeMinecraftCommands:
-            _model.connectionSecurity.isDirectRcon ||
-            _model.supportsBridgeCapability('commands'),
-        includeBridgeManagement:
-            _model.connectionSecurity.supportsServerManagement,
-        bridgeCapabilities: _model.advertisedBridgeCommandCapabilities,
-      );
-    });
+    setState(_updateSuggestions);
+  }
+
+  void _updateSuggestions() {
+    _lastJavaCommandCatalog = _model.javaCommandCatalog;
+    _lastCommandsAllowed = _model.supportsBridgeCapability('commands');
+    _suggestions = CommandCompletion.suggest(
+      _commandController.text,
+      onlinePlayers: _model.onlinePlayers,
+      usage: _model.commandUsage,
+      edition: _model.minecraftEdition,
+      javaRegistryRules: _javaRegistryRules,
+      javaCommandCatalog: _lastJavaCommandCatalog,
+      includeMinecraftCommands:
+          _model.connectionSecurity.isDirectRcon ||
+          _model.supportsBridgeCapability('commands'),
+      includeBridgeManagement:
+          _model.connectionSecurity.supportsServerManagement,
+      bridgeCapabilities: _model.advertisedBridgeCommandCapabilities,
+    );
   }
 
   bool? get _javaRegistryRules {
@@ -111,20 +118,7 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
     // Initialize the history index
     _resetHistoryIndex();
 
-    // Assigned directly rather than through _refreshSuggestions: setState is
-    // not available until the first build.
-    _suggestions = CommandCompletion.suggest(
-      '',
-      onlinePlayers: _model.onlinePlayers,
-      usage: _model.commandUsage,
-      edition: _model.minecraftEdition,
-      includeMinecraftCommands:
-          _model.connectionSecurity.isDirectRcon ||
-          _model.supportsBridgeCapability('commands'),
-      includeBridgeManagement:
-          _model.connectionSecurity.supportsServerManagement,
-      bridgeCapabilities: _model.advertisedBridgeCommandCapabilities,
-    );
+    _updateSuggestions();
   }
 
   @override
@@ -145,6 +139,11 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
       _cachedVisibleLines = const [];
       _consolePositionReady = false;
       _showScrollToBottom = false;
+      _updateSuggestions();
+    }
+    if (_lastJavaCommandCatalog != _model.javaCommandCatalog ||
+        _lastCommandsAllowed != _model.supportsBridgeCapability('commands')) {
+      _updateSuggestions();
     }
 
     final outputChanged = _lastRenderedOutput != _model.output;

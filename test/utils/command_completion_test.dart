@@ -4,6 +4,15 @@ import 'package:admincraft/utils/command_completion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Java command suggestions follow the connected server catalog', () {
+    final commands = CommandCompletion.suggest(
+      '',
+      edition: MinecraftEdition.java,
+      javaCommandCatalog: {'spark', 'give'},
+    );
+    expect(commands.map((command) => command.value), ['give', 'spark']);
+    expect(commands.first.detail, 'Give an item to a player');
+  });
   test('Java completes registered items and blocks in their own arguments', () {
     List<String> java(String input) => CommandCompletion.suggest(
       input,

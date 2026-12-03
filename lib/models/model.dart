@@ -21,6 +21,8 @@ class Model with ChangeNotifier {
   bool _gameruleRefreshDirty = false;
   List<CommandAuditEntry> _commandAudit = [];
   final Set<String> _bridgeCapabilities = {};
+  Set<String>? _javaCommandCatalog;
+  Set<String>? get javaCommandCatalog => _javaCommandCatalog;
   int? _bridgeProtocol;
   String? _bridgeVersion;
   String? _bridgePermission;
@@ -76,6 +78,7 @@ class Model with ChangeNotifier {
   }
 
   void beginBridgeConnection() {
+    _javaCommandCatalog = null;
     _bridgeCapabilities.clear();
     _bridgeProtocol = null;
     _bridgeVersion = null;
@@ -86,6 +89,16 @@ class Model with ChangeNotifier {
     _lastHeartbeatAt = null;
     _lastLogAt = null;
     _lastServerStateAt = null;
+    notifyListeners();
+  }
+
+  void updateJavaCommandCatalog(Iterable<String> commands) {
+    if (minecraftEdition != MinecraftEdition.java) return;
+    final names = commands
+        .where(RegExp(r'^[a-z0-9_?:-]{1,100}$').hasMatch)
+        .toSet();
+    if (names.isEmpty) return;
+    _javaCommandCatalog = Set.unmodifiable(names);
     notifyListeners();
   }
 
@@ -158,6 +171,7 @@ class Model with ChangeNotifier {
   }
 
   void endBridgeConnection([String? error]) {
+    _javaCommandCatalog = null;
     _bridgeLastError = error;
     notifyListeners();
   }

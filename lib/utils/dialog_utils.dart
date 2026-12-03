@@ -117,6 +117,7 @@ class DialogUtils {
             includeBridgeManagement:
                 model.connectionSecurity.supportsServerManagement,
             bridgeCapabilities: model.advertisedBridgeCommandCapabilities,
+            javaCommandCatalog: model.javaCommandCatalog,
           ),
         );
         var query = '';

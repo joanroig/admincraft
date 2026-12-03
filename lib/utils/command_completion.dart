@@ -36,6 +36,7 @@ class CommandCompletion {
     bool includeBridgeManagement = false,
     Set<String>? bridgeCapabilities,
     bool? javaRegistryRules,
+    Set<String>? javaCommandCatalog,
   }) {
     // A trailing space means the current word is empty: the user has finished
     // the previous argument and is starting the next one.
@@ -54,6 +55,7 @@ class CommandCompletion {
         includeMinecraftCommands,
         includeBridgeManagement,
         bridgeCapabilities,
+        javaCommandCatalog,
       );
     }
 
@@ -180,6 +182,7 @@ class CommandCompletion {
     bool includeMinecraftCommands,
     bool includeBridgeManagement,
     Set<String>? bridgeCapabilities,
+    Set<String>? javaCommandCatalog,
   ) {
     return _rank(
       MinecraftCommands.all(
@@ -187,6 +190,7 @@ class CommandCompletion {
         includeMinecraftCommands: includeMinecraftCommands,
         includeBridgeManagement: includeBridgeManagement,
         bridgeCapabilities: bridgeCapabilities,
+        javaCommandCatalog: javaCommandCatalog,
       ).map((c) => Completion(c.name, c.description)).toList(),
       prefix,
       usage: usage,

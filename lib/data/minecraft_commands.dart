@@ -37,11 +37,22 @@ class MinecraftCommands {
     bool includeMinecraftCommands = true,
     bool includeBridgeManagement = false,
     Set<String>? bridgeCapabilities,
+    Set<String>? javaCommandCatalog,
   }) => [
     if (includeMinecraftCommands)
-      ...(edition == MinecraftEdition.java
+      ...(edition != MinecraftEdition.java
+          ? BedrockCommands.all
+          : javaCommandCatalog == null
           ? JavaCommands.all
-          : BedrockCommands.all),
+          : [
+              for (final name in javaCommandCatalog)
+                JavaCommands.byName[name] ??
+                    BedrockCommand(
+                      name,
+                      'Available on this server',
+                      'Server commands',
+                    ),
+            ]),
     if (includeBridgeManagement) bridgeManagement(bridgeCapabilities),
   ];
 

@@ -152,6 +152,7 @@ class ConnectionService {
       'userId': userId,
       'edition': edition,
       'protocol': 2,
+      if (edition == 'java') 'commandCatalog': true,
       'logTail': logTail,
       'exp':
           DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
@@ -210,6 +211,12 @@ class ConnectionService {
             final heartbeat = _heartbeat;
             if (heartbeat != null && !heartbeat.isCompleted) {
               heartbeat.complete(true);
+            }
+            return;
+          case 'admincraft.command-catalog':
+            final commands = decoded['commands'];
+            if (commands is List) {
+              model.updateJavaCommandCatalog(commands.whereType<String>());
             }
             return;
           case 'admincraft.history-complete':
