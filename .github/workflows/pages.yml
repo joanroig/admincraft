@@ -5,6 +5,10 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to build (blank builds main)"
+        type: string
 
 permissions:
   actions: write
@@ -22,8 +26,15 @@ jobs:
     outputs:
       artifact_id: ${{ steps.pages-artifact.outputs.artifact_id }}
     steps:
+      - name: Validate release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
 
       - name: Configure GitHub Pages
         id: pages

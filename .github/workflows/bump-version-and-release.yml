@@ -36,7 +36,8 @@ jobs:
       - name: Bump version (pubspec)
         run: |
           BUMP_TYPE="${{ github.event.inputs.bump }}"
-          VERSION=$(grep '^version:' pubspec.yaml | head -n1 | awk '{print $2}' | cut -d'+' -f1)
+          CURRENT=$(awk '/^version:/ {print $2; exit}' pubspec.yaml | cut -d'+' -f1)
+          VERSION=$({ printf '%s\n' "$CURRENT"; git tag --list 'v*' | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p'; } | sort -V | tail -n1)
           IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
           if [ "$BUMP_TYPE" = "major" ]; then
             MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0
@@ -54,9 +55,9 @@ jobs:
           git add pubspec.yaml
           git commit -m "chore: bump version to $VERSION"
           git tag v$VERSION
-      - name: Push changes and tag
+      - name: Push the release tag
         run: |
-          git push --atomic origin HEAD:main "refs/tags/$(git describe --exact-match --tags HEAD)"
+          git push origin "refs/tags/$(git describe --exact-match --tags HEAD)"
 
       - name: Build and release the tagged version
         env:
@@ -66,4 +67,4 @@ jobs:
       - name: Deploy the bumped version to GitHub Pages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
+        run: gh workflow run pages.yml --ref main -f release_tag="$(git describe --exact-match --tags HEAD)"
