@@ -30,7 +30,7 @@ jobs:
         env:
           BEFORE: ${{ inputs.before || github.event.before }}
         run: '[[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]]'
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.before || github.event.before }}
           path: before
@@ -45,7 +45,7 @@ jobs:
             --lockfile=before/pubspec.lock
             --lockfile=before/requirements-docs.txt
             --lockfile=before/docs/logo/requirements.txt
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: after
