@@ -5,7 +5,72 @@ import 'package:admincraft/models/bedrock_command.dart';
 /// Paper, Purpur, Fabric, Forge and NeoForge may add more commands, but this
 /// catalog deliberately sticks to the common Java server surface.
 class JavaCommands {
-  static const List<BedrockCommand> all = [
+  static final List<BedrockCommand> all = [
+    ..._described,
+    for (final name in _otherDedicatedCommands)
+      BedrockCommand(name, 'Use help $name for server syntax', 'More Java commands'),
+  ];
+
+  // Additional dedicated server roots from the Java 26.3 command report.
+  static const _otherDedicatedCommands = [
+    'advancement',
+    'attribute',
+    'bossbar',
+    'clone',
+    'compute',
+    'damage',
+    'data',
+    'datapack',
+    'debug',
+    'defaultgamemode',
+    'dialog',
+    'execute',
+    'experience',
+    'fetchprofile',
+    'fillbiome',
+    'forceload',
+    'function',
+    'item',
+    'jfr',
+    'locate',
+    'loot',
+    'me',
+    'particle',
+    'perf',
+    'place',
+    'playsound',
+    'posteffect',
+    'random',
+    'recipe',
+    'return',
+    'ride',
+    'rotate',
+    'schedule',
+    'scoreboard',
+    'setidletimeout',
+    'spectate',
+    'spreadplayers',
+    'stopsound',
+    'stopwatch',
+    'swing',
+    'tag',
+    'team',
+    'teammsg',
+    'teleport',
+    'tell',
+    'tellraw',
+    'test',
+    'tick',
+    'title',
+    'tm',
+    'transfer',
+    'trigger',
+    'version',
+    'w',
+    'waypoint',
+  ];
+
+  static const List<BedrockCommand> _described = [
     BedrockCommand('list', 'Show the players currently connected', 'Players'),
     BedrockCommand(
       'kick',
@@ -211,12 +276,13 @@ class JavaCommands {
     ),
     BedrockCommand(
       'difficulty',
-      'Change the difficulty',
+      'Read or change the difficulty',
       'World',
       args: [
         CommandArg(
           'level',
           ArgType.literal,
+          required: false,
           options: ['peaceful', 'easy', 'normal', 'hard'],
         ),
       ],
