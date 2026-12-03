@@ -36,7 +36,7 @@ jobs:
           path: before
           persist-credentials: false
       - name: Scan before dependency versions
-        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        uses: google/osv-scanner-action/osv-scanner-action@d3c1414ded37de590f207572e37a7d180f1d0ef7 # v2.7.1
         continue-on-error: true
         with:
           scan-args: |
@@ -51,7 +51,7 @@ jobs:
           path: after
           persist-credentials: false
       - name: Scan after dependency versions
-        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        uses: google/osv-scanner-action/osv-scanner-action@d3c1414ded37de590f207572e37a7d180f1d0ef7 # v2.7.1
         continue-on-error: true
         with:
           scan-args: |

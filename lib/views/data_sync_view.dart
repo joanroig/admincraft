@@ -83,7 +83,7 @@ class _DataSyncViewState extends State<DataSyncView> {
 
   Future<void> _importFromFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['json'],
         withData: true,
@@ -409,7 +409,7 @@ class _DataSyncViewState extends State<DataSyncView> {
                           icon,
                           const SizedBox(width: 12),
                           Expanded(child: title),
-                          if (status != null) status,
+                          ?status,
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -437,7 +437,7 @@ class _DataSyncViewState extends State<DataSyncView> {
                         ],
                       ),
                     ),
-                    if (status != null) status,
+                    ?status,
                   ],
                 );
               },

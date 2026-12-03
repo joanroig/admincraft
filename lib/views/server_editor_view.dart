@@ -195,7 +195,7 @@ class _ServerEditorViewState extends State<ServerEditorView> {
   }
 
   Future<void> _pickCertificate() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['crt'],
       withData: kIsWeb,
@@ -269,7 +269,7 @@ class _ServerEditorViewState extends State<ServerEditorView> {
       return;
     }
 
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['png'],
       withData: true,

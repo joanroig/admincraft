@@ -9,7 +9,7 @@ import 'package:file_picker/file_picker.dart';
 /// Returns the path written, or null if the user cancelled.
 Future<String?> saveConfigFile(String suggestedName, String contents) async {
   final mobile = Platform.isAndroid || Platform.isIOS;
-  final path = await FilePicker.platform.saveFile(
+  final path = await FilePicker.saveFile(
     dialogTitle: 'Export Admincraft servers',
     fileName: suggestedName,
     type: FileType.custom,
