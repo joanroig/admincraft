@@ -237,7 +237,7 @@ jobs:
           VERSION: ${{ needs.get-version.outputs.version }}
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: admincraft-${{ needs.get-version.outputs.version }}-${{ matrix.artifact }}
           path: dist/*
