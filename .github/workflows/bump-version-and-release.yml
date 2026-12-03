@@ -17,12 +17,17 @@ permissions:
   actions: write
   contents: write
 
+concurrency:
+  group: bump-version-and-release
+  cancel-in-progress: false
+
 jobs:
   bump-version:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 0
       - name: Set up Git user
         run: |
@@ -51,8 +56,12 @@ jobs:
           git tag v$VERSION
       - name: Push changes and tag
         run: |
-          git push origin HEAD:main
-          git push origin --tags
+          git push --atomic origin HEAD:main "refs/tags/$(git describe --exact-match --tags HEAD)"
+
+      - name: Build and release the tagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-and-release-app.yml --ref "$(git describe --exact-match --tags HEAD)"
 
       - name: Deploy the bumped version to GitHub Pages
         env:

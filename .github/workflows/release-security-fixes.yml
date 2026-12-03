@@ -1,0 +1,100 @@
+name: Release dependency security fixes
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  revisions:
+    if: github.event.pull_request.merged && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      before: ${{ steps.revisions.outputs.before }}
+      after: ${{ steps.revisions.outputs.after }}
+    steps:
+      - name: Identify the merged revision and its first parent
+        id: revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          before=$(gh api "repos/$GITHUB_REPOSITORY/commits/$MERGE" --jq '.parents[0].sha')
+          [[ "$before" =~ ^[0-9a-f]{40}$ && "$MERGE" =~ ^[0-9a-f]{40}$ ]]
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+          echo "after=$MERGE" >> "$GITHUB_OUTPUT"
+  before:
+    needs: revisions
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      ref: ${{ needs.revisions.outputs.before }}
+      upload-sarif: false
+      fail-on-vuln: false
+      export-results: true
+      matrix-property: 'before-'
+      scan-args: |
+        --lockfile=pubspec.lock
+        --lockfile=requirements-docs.txt
+        --lockfile=docs/logo/requirements.txt
+  after:
+    needs: revisions
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      ref: ${{ needs.revisions.outputs.after }}
+      upload-sarif: false
+      fail-on-vuln: false
+      export-results: true
+      matrix-property: 'after-'
+      scan-args: |
+        --lockfile=pubspec.lock
+        --lockfile=requirements-docs.txt
+        --lockfile=docs/logo/requirements.txt
+  release:
+    needs: [before, after]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch a patch release for a resolved high or critical advisory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ needs.before.outputs.results }}
+          AFTER: ${{ needs.after.outputs.results }}
+        run: |
+          set -euo pipefail
+          high() {
+            jq -r '
+              if (.results | type) != "array" then error("Missing OSV scan results") else
+                .results[].packages[]? |
+                .package as $package |
+                .vulnerabilities[]? |
+                select((.database_specific.severity // "" | ascii_upcase) | IN("HIGH", "CRITICAL")) |
+                [$package.ecosystem, $package.name, .id] | @tsv
+              end
+            ' | sort -u
+          }
+          high <<< "$BEFORE" > before.tsv
+          high <<< "$AFTER" > after.tsv
+          fixed=$(comm -23 before.tsv after.tsv)
+          introduced=$(comm -13 before.tsv after.tsv)
+          if [[ -n "$introduced" ]]; then
+            echo "::error::This update introduced a high or critical advisory."
+            exit 1
+          fi
+          if [[ -n "$fixed" ]]; then
+            printf 'Resolved advisories:\n%s\n' "$fixed"
+            gh workflow run bump-version-and-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f bump=patch
+          fi
