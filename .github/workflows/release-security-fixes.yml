@@ -8,69 +8,76 @@ on:
       - pubspec.lock
       - requirements-docs.txt
       - docs/logo/requirements.txt
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Previous full commit SHA to compare with main"
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
-  before:
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
-    with:
-      ref: ${{ github.event.before }}
-      upload-sarif: false
-      fail-on-vuln: false
-      export-results: true
-      matrix-property: 'before-'
-      scan-args: |
-        --lockfile=pubspec.lock
-        --lockfile=requirements-docs.txt
-        --lockfile=docs/logo/requirements.txt
-  after:
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
-    with:
-      ref: ${{ github.sha }}
-      upload-sarif: false
-      fail-on-vuln: false
-      export-results: true
-      matrix-property: 'after-'
-      scan-args: |
-        --lockfile=pubspec.lock
-        --lockfile=requirements-docs.txt
-        --lockfile=docs/logo/requirements.txt
-  release:
-    needs: [before, after]
+  scan:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: read
+    outputs:
+      fixed_high: ${{ steps.compare.outputs.fixed_high }}
     steps:
-      - name: Dispatch a patch release for a resolved high or critical advisory
+      - name: Validate baseline
         env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ needs.before.outputs.results }}
-          AFTER: ${{ needs.after.outputs.results }}
+          BEFORE: ${{ inputs.before || github.event.before }}
+        run: '[[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.before || github.event.before }}
+          path: before
+          persist-credentials: false
+      - name: Scan before dependency versions
+        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |
+            --format=json
+            --output-file=before.json
+            --lockfile=before/pubspec.lock
+            --lockfile=before/requirements-docs.txt
+            --lockfile=before/docs/logo/requirements.txt
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: after
+          persist-credentials: false
+      - name: Scan after dependency versions
+        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |
+            --format=json
+            --output-file=after.json
+            --lockfile=after/pubspec.lock
+            --lockfile=after/requirements-docs.txt
+            --lockfile=after/docs/logo/requirements.txt
+      - name: Compare high and critical advisories
+        id: compare
         run: |
           set -euo pipefail
           high() {
+            test -s "$1"
             jq -r '
-              if (.results | type) != "array" then error("Missing OSV scan results") else
-                .results[].packages[]? |
+              if (has("results") | not) then error("Missing OSV scan results") else
+                .results[]?.packages[]? |
                 .package as $package |
                 .vulnerabilities[]? |
                 select((.database_specific.severity // "" | ascii_upcase) | IN("HIGH", "CRITICAL")) |
                 [$package.ecosystem, $package.name, .id] | @tsv
               end
-            ' | sort -u
+            ' "$1" | sort -u
           }
-          high <<< "$BEFORE" > before.tsv
-          high <<< "$AFTER" > after.tsv
+          high before.json > before.tsv
+          high after.json > after.tsv
           fixed=$(comm -23 before.tsv after.tsv)
           introduced=$(comm -13 before.tsv after.tsv)
           if [[ -n "$introduced" ]]; then
@@ -79,5 +86,18 @@ jobs:
           fi
           if [[ -n "$fixed" ]]; then
             printf 'Resolved advisories:\n%s\n' "$fixed"
-            gh workflow run bump-version-and-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f bump=patch
+            echo "fixed_high=true" >> "$GITHUB_OUTPUT"
           fi
+
+  release:
+    needs: scan
+    if: needs.scan.outputs.fixed_high == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch a patch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bump-version-and-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f bump=patch
