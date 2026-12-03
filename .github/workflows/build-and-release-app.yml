@@ -279,6 +279,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Delete build artifacts from GitHub
-        uses: geekyeggo/delete-artifact@v5
+        uses: geekyeggo/delete-artifact@v6
         with:
           name: admincraft-${{ needs.get-version.outputs.version }}-*
