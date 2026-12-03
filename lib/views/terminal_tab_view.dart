@@ -548,7 +548,7 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: _suggestions.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final suggestion = _suggestions[index];
           final color = CompletionIcons.colorFor(suggestion.type, scheme);

@@ -249,7 +249,7 @@ class _ControlTabState extends State<ControlTab> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                if (trailing != null) trailing,
+                ?trailing,
               ],
             ),
             const SizedBox(height: 10),

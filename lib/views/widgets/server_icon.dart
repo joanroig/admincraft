@@ -46,7 +46,7 @@ class ServerIcon extends StatelessWidget {
       fit: BoxFit.fill,
       filterQuality: FilterQuality.none,
       isAntiAlias: false,
-      errorBuilder: (_, __, ___) => Icon(Icons.dns_outlined, size: size),
+      errorBuilder: (_, _, _) => Icon(Icons.dns_outlined, size: size),
     );
   }
 

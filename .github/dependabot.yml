@@ -4,15 +4,27 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      compatible-updates:
+        update-types: ["minor", "patch"]
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    groups:
+      compatible-updates:
+        update-types: ["minor", "patch"]
   - package-ecosystem: pip
     directory: /docs/logo
     schedule:
       interval: weekly
+    groups:
+      compatible-updates:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      compatible-updates:
+        update-types: ["minor", "patch"]
