@@ -447,7 +447,15 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
             tooltip: 'Filter console output',
             icon: const Icon(Icons.filter_list),
             initialValue: _logFilter,
-            onSelected: (filter) => setState(() => _logFilter = filter),
+            onSelected: (filter) async {
+              setState(() => _logFilter = filter);
+              if (filter == ConsoleLogFilter.relevant ||
+                  filter == ConsoleLogFilter.all) {
+                await _model.setHideCommonConsoleNoise(
+                  filter == ConsoleLogFilter.relevant,
+                );
+              }
+            },
             itemBuilder: (context) => const [
               PopupMenuItem(
                 value: ConsoleLogFilter.relevant,
