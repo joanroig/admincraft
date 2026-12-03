@@ -1,41 +1,25 @@
 name: Release dependency security fixes
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
+    paths:
+      - pubspec.yaml
+      - pubspec.lock
+      - requirements-docs.txt
+      - docs/logo/requirements.txt
 
 permissions: {}
 
 jobs:
-  revisions:
-    if: github.event.pull_request.merged && github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      before: ${{ steps.revisions.outputs.before }}
-      after: ${{ steps.revisions.outputs.after }}
-    steps:
-      - name: Identify the merged revision and its first parent
-        id: revisions
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MERGE: ${{ github.event.pull_request.merge_commit_sha }}
-        run: |
-          before=$(gh api "repos/$GITHUB_REPOSITORY/commits/$MERGE" --jq '.parents[0].sha')
-          [[ "$before" =~ ^[0-9a-f]{40}$ && "$MERGE" =~ ^[0-9a-f]{40}$ ]]
-          echo "before=$before" >> "$GITHUB_OUTPUT"
-          echo "after=$MERGE" >> "$GITHUB_OUTPUT"
   before:
-    needs: revisions
     permissions:
       actions: read
       contents: read
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
-      ref: ${{ needs.revisions.outputs.before }}
+      ref: ${{ github.event.before }}
       upload-sarif: false
       fail-on-vuln: false
       export-results: true
@@ -45,14 +29,13 @@ jobs:
         --lockfile=requirements-docs.txt
         --lockfile=docs/logo/requirements.txt
   after:
-    needs: revisions
     permissions:
       actions: read
       contents: read
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
-      ref: ${{ needs.revisions.outputs.after }}
+      ref: ${{ github.sha }}
       upload-sarif: false
       fail-on-vuln: false
       export-results: true
