@@ -125,13 +125,18 @@ class _ControlTabState extends State<ControlTab> {
   /// limits to five messages a second and would start rejecting them.
   Future<void> _loadGamerules() async {
     setState(() => _loadingRules = true);
-    final rules = _model.minecraftEdition == MinecraftEdition.java
-        ? JavaIds.gamerules
-        : BedrockIds.gamerules;
+    final serverId = _model.selectedServerId;
     _model.beginGameruleRefresh();
     try {
+      final rules = _model.minecraftEdition == MinecraftEdition.java
+          ? await _javaGamerules(serverId)
+          : BedrockIds.gamerules;
       for (final rule in rules) {
-        if (!mounted) return;
+        if (!mounted || _model.selectedServerId != serverId) return;
+        if (_model.minecraftEdition == MinecraftEdition.java &&
+            (rule == 'random_tick_speed' || rule == 'randomTickSpeed')) {
+          continue;
+        }
         await _connection.sendQuietly('gamerule $rule');
         // Four requests per second stays below the bridge's shared limit while
         // finishing sooner than the former three-per-second loop.
@@ -144,6 +149,29 @@ class _ControlTabState extends State<ControlTab> {
       _model.completeGameruleRefresh();
       if (mounted) setState(() => _loadingRules = false);
     }
+  }
+
+  Future<List<String>> _javaGamerules(String serverId) async {
+    // Both versions have this rule, but the registry rename changed its ID.
+    // Only query a full list once we've seen the server accept one spelling.
+    final known = _model.world.gamerules;
+    if (known.containsKey('random_tick_speed')) {
+      return JavaIds.registryGamerules;
+    }
+    if (known.containsKey('randomTickSpeed')) return JavaIds.gamerules;
+    for (final (probe, rules) in [
+      ('random_tick_speed', JavaIds.registryGamerules),
+      ('randomTickSpeed', JavaIds.gamerules),
+    ]) {
+      if (!mounted || _model.selectedServerId != serverId) return const [];
+      await _connection.sendQuietly('gamerule $probe');
+      for (var attempt = 0; attempt < 15; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (!mounted || _model.selectedServerId != serverId) return const [];
+        if (_model.world.gamerules.containsKey(probe)) return rules;
+      }
+    }
+    return const [];
   }
 
   Future<void> _setTime(String value) async {

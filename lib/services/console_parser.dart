@@ -16,7 +16,8 @@ class ConsoleParser {
     r'^\s*([A-Za-z]+)\s*=\s*(true|false|\d+)\s*$',
   );
   static final RegExp _javaGamerule = RegExp(
-    r'^Gamerule ([A-Za-z]+) is currently set to: (true|false|\d+)$',
+    r'^Game ?rule (?:minecraft:)?([A-Za-z][A-Za-z0-9_]*)(?: is currently set to| is now set to):? (true|false|-?\d+)$',
+    caseSensitive: false,
   );
   static final RegExp _bedrockPlayerCount = RegExp(
     r'There are (\d+)/(\d+) players online',
@@ -58,10 +59,14 @@ class ConsoleParser {
     String line, {
     MinecraftEdition edition = MinecraftEdition.bedrock,
   }) {
-    final normalized = stripPrefix(line).trim();
-    return (edition == MinecraftEdition.java ? _javaGamerule : _gamerule)
-        .hasMatch(normalized);
+    return gameruleReply(line, edition: edition) != null;
   }
+
+  static RegExpMatch? gameruleReply(
+    String line, {
+    required MinecraftEdition edition,
+  }) => (edition == MinecraftEdition.java ? _javaGamerule : _gamerule)
+      .firstMatch(stripPrefix(line).trim());
 
   /// Applies everything [chunk] says about the world to [state].
   static WorldState apply(

@@ -4,6 +4,22 @@ import 'package:admincraft/services/console_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('reads Java registry rule names and signed values', () {
+    expect(
+      ConsoleParser.isGameruleReply(
+        'Game rule spawn_mobs is currently set to true',
+        edition: MinecraftEdition.java,
+      ),
+      isTrue,
+    );
+    expect(
+      ConsoleParser.isGameruleReply(
+        'Game rule minecraft:fire_spread_radius_around_player is currently set to -1',
+        edition: MinecraftEdition.java,
+      ),
+      isTrue,
+    );
+  });
   test('reads difficulty query and change replies', () {
     final queried = ConsoleParser.apply(
       const WorldState(),

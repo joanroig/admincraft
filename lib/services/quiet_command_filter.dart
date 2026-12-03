@@ -92,13 +92,12 @@ class _PendingQuietReply {
   }
 
   bool _consumeGamerule(String line) {
-    final rule = RegExp.escape(gamerule!);
-    final matches = edition == MinecraftEdition.java
-        ? RegExp(
-            '^Gamerule $rule is currently set to:',
-            caseSensitive: false,
-          ).hasMatch(line)
-        : RegExp('^$rule\\s*=', caseSensitive: false).hasMatch(line);
+    final actual = ConsoleParser.gameruleReply(
+      line,
+      edition: edition,
+    )?.group(1);
+    final matches =
+        actual?.toLowerCase() == gamerule!.replaceFirst('minecraft:', '');
     if (matches) _markComplete();
     return matches;
   }

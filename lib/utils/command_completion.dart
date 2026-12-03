@@ -34,6 +34,7 @@ class CommandCompletion {
     bool includeMinecraftCommands = true,
     bool includeBridgeManagement = false,
     Set<String>? bridgeCapabilities,
+    bool? javaRegistryRules,
   }) {
     // A trailing space means the current word is empty: the user has finished
     // the previous argument and is starting the next one.
@@ -81,7 +82,7 @@ class CommandCompletion {
     final arg = command.argAt(argIndex);
     if (arg == null) return const [];
 
-    return _forArg(arg, prefix, onlinePlayers, edition);
+    return _forArg(arg, prefix, onlinePlayers, edition, javaRegistryRules);
   }
 
   /// The command whose syntax should be displayed for [input], if any.
@@ -185,6 +186,7 @@ class CommandCompletion {
     String prefix,
     Set<String> onlinePlayers,
     MinecraftEdition edition,
+    bool? javaRegistryRules,
   ) {
     switch (arg.type) {
       case ArgType.literal:
@@ -227,7 +229,10 @@ class CommandCompletion {
         );
       case ArgType.gamerule:
         final gamerules = edition == MinecraftEdition.java
-            ? JavaIds.gamerules
+            ? [
+                if (javaRegistryRules != false) ...JavaIds.registryGamerules,
+                if (javaRegistryRules != true) ...JavaIds.gamerules,
+              ]
             : BedrockIds.gamerules;
         return _rank(
           gamerules

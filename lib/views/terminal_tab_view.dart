@@ -54,6 +54,7 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
         onlinePlayers: _model.onlinePlayers,
         usage: _model.commandUsage,
         edition: _model.minecraftEdition,
+        javaRegistryRules: _javaRegistryRules,
         includeMinecraftCommands:
             _model.connectionSecurity.isDirectRcon ||
             _model.supportsBridgeCapability('commands'),
@@ -62,6 +63,13 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
         bridgeCapabilities: _model.advertisedBridgeCommandCapabilities,
       );
     });
+  }
+
+  bool? get _javaRegistryRules {
+    final rules = _model.world.gamerules;
+    if (rules.containsKey('random_tick_speed')) return true;
+    if (rules.containsKey('randomTickSpeed')) return false;
+    return null;
   }
 
   void _applySuggestion(String value) {
