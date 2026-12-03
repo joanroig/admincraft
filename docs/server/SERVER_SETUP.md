@@ -38,14 +38,18 @@ Boot volume
 
 - In `Networking > Virtual cloud networks > your network > Subnet Details`, select `Security List Details` and press `Add Ingress Rules`:
 
-### Minecraft port
+### Minecraft Bedrock ports
 
-```
-- Source CIDR: 0.0.0.0/0
-- IP Protocol: UDP
-- Destination Port Range: 19132
-- Description: Minecraft port
-```
+Current Bedrock servers use NetherNet. Add two **stateful** ingress rules:
+
+| Source CIDR | Protocol | Destination ports | Purpose |
+| --- | --- | --- | --- |
+| `0.0.0.0/0` | TCP | `19132` | Signaling |
+| `0.0.0.0/0` | UDP | `19140-19155` | Gameplay (one port per player) |
+
+Use a gameplay range at least as large as `MAX_PLAYERS`. The sample Compose
+file publishes this same range. Older UDP-only `19132` rules do not provide
+NetherNet connectivity. See the [upstream networking guide](https://github.com/itzg/docker-minecraft-bedrock-server#nethernet).
 
 ### Admincraft WebSocket port
 
@@ -64,7 +68,8 @@ Boot volume
 2. Once connected, execute those commands to open the Minecraft port:
 
 ```
-sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 19132 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 19132 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 19140:19155 -j ACCEPT
 sudo netfilter-persistent save
 ```
 
@@ -74,6 +79,7 @@ sudo netfilter-persistent save
 3. Edit the [docker-compose.yml](docker-compose.yml) file:
 
    - Change the `services.websocket.environment.SECRET_KEY` variable for a strong full-access key you will use to control the server with Admincraft. Generate one with `openssl rand -hex 32` and keep it out of any public repository: anyone holding it can run commands and manage the container. Current bridges can instead use `ADMIN_SECRET_KEY`, `COMMAND_SECRET_KEY`, and `READ_ONLY_SECRET_KEY` to issue least-privilege keys; see [Connection security](../guides/connection-security.md#choose-the-least-powerful-access-key).
+   - Set `SERVER_UDP_PORTS` to a reachable public IPv4 address and the published UDP range. The example uses `<public_ipv4>`, which the image resolves through an external IP discovery service; you can replace it with a fixed public IPv4 address.
    - Change any other variables you like in `services.minecraft`, like the `LEVEL_NAME` or `LEVEL_SEED`, you can see a full list [here](https://github.com/itzg/docker-minecraft-bedrock-server?tab=readme-ov-file#server-properties).
 
 4. Make sure to edit the [backups-config/config.yml](backups-config/config.yml) file, the `worlds` setting should match the one you have introduced in the setting `LEVEL_NAME` in the [docker-compose.yml](docker-compose.yml). You can also change the backups frequency as you like.
@@ -277,7 +283,7 @@ Add this line to run it every night at 04:00:
 
 Review runs with `sudo tail -n 40 /var/log/minecraft-update.log`.
 
-Because `VERSION` defaults to `LATEST`, this means Mojang decides when your world converts to a new format, and **Bedrock world upgrades are one-way**. The nightly backup taken immediately after each update is your safety net. If you would rather approve each version bump yourself, pin `VERSION: 1.26.43.1` (or whichever build you want) in the [docker-compose.yml](docker-compose.yml) — you will still receive image fixes automatically without surprise world conversions.
+Because `VERSION` defaults to `LATEST`, this means Mojang decides when your world converts to a new format, and **Bedrock world upgrades are one-way**. Keep a verified backup from **before** an update: a backup taken after a one-way world conversion may already contain the upgraded format. If you would rather approve each version bump yourself, pin `VERSION: 1.26.43.1` (or whichever build you want) in the [docker-compose.yml](docker-compose.yml) — you will still receive image fixes automatically without surprise world conversions.
 
 ## Backups
 
@@ -380,7 +386,7 @@ The system consists of three main containers running in a Docker environment:
 
 1. **Minecraft Bedrock Server** (`minecraft`):
 
-   - Exposes the Minecraft server to the internet through port `19132/udp`.
+   - Exposes TCP `19132` for NetherNet signaling and UDP `19140–19155` for gameplay.
    - Accepts incoming connections from Minecraft clients.
    - SSH access is enabled for the backup process, and the Minecraft server data is stored in a mounted volume.
    - Server configuration is set in the `docker-compose.yml` file, allowing for customization of settings such as world seed, level name, and gameplay modes.
