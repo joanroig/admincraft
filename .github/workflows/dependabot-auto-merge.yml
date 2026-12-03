@@ -2,36 +2,19 @@ name: Auto-merge Dependabot
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, closed]
+    types: [opened, reopened, synchronize, ready_for_review]
 
-permissions: {}
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
   enable-auto-merge:
-    if: github.event.action != 'closed' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.draft == false
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - name: Enable auto-merge after required checks
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: gh pr merge --auto --squash "$PR_URL"
-
-  deploy-merged-update:
-    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.merged_by.login == 'github-actions[bot]' && github.event.pull_request.base.ref == 'main'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      # Merges made with GITHUB_TOKEN do not trigger push workflows.
-      - name: Dispatch deployment and security release scan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
-          gh workflow run release-security-fixes.yml --repo "$GITHUB_REPOSITORY" --ref main -f before="$BEFORE"

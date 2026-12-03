@@ -1,0 +1,42 @@
+name: Deploy auto-merged dependencies
+
+on:
+  workflow_run:
+    workflows: [Quality]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      # Treat the completed workflow as untrusted: do not download artifacts or
+      # check out its code. Look up the PR and require the tested head SHA.
+      - name: Wait for an auto-merged Dependabot update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&per_page=100" --jq ".[] | select(.head.sha == \"$HEAD_SHA\" and .user.login == \"dependabot[bot]\" and .base.ref == \"main\") | .number" | head -n1)
+            if [[ -z "$pr" ]]; then exit 0; fi
+            details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")
+            merged=$(jq -r '.merged' <<< "$details")
+            merger=$(jq -r '.merged_by.login // ""' <<< "$details")
+            state=$(jq -r '.state' <<< "$details")
+            if [[ "$merged" == true && "$merger" == 'github-actions[bot]' ]]; then
+              before=$(jq -r '.base.sha' <<< "$details")
+              gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+              gh workflow run release-security-fixes.yml --repo "$GITHUB_REPOSITORY" --ref main -f before="$before"
+              exit 0
+            fi
+            if [[ "$state" == closed ]]; then exit 0; fi
+            sleep 10
+          done
+          echo 'PR did not merge within the wait window; no deployment dispatched.'
