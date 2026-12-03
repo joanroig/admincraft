@@ -83,6 +83,17 @@ jobs:
         with:
           flutter-version: 3.47.0
 
+      - name: Set up Java for Android
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Select the Android JDK
+        if: matrix.platform == 'android'
+        run: flutter config --jdk-dir "$JAVA_HOME"
+
       # Flutter's Linux build needs the GTK toolchain, which the runner image
       # does not carry by default.
       - name: Install Linux build dependencies
