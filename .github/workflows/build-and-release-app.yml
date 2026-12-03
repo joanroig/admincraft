@@ -246,7 +246,7 @@ jobs:
       # Collected by pattern rather than one step per platform, so adding a
       # platform to the matrix above needs no change here.
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: admincraft-${{ needs.get-version.outputs.version }}-*
           path: dist
