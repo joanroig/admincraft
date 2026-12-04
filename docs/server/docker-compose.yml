@@ -11,6 +11,9 @@ services:
       TZ: CET
       # Server settings
       EULA: "TRUE"
+      # NetherNet needs a reachable address and one UDP gameplay port per player.
+      # The image resolves <public_ipv4> using an external IP discovery service.
+      SERVER_UDP_PORTS: "<public_ipv4>:19140-19155:19140-19155"
       GAMEMODE: survival
       SERVER_NAME: Moaicraft
       LEVEL_NAME: Moaiworld
@@ -27,7 +30,8 @@ services:
     expose:
       - 2222
     ports:
-      - 19132:19132/udp
+      - "19132:19132/tcp"
+      - "19140-19155:19140-19155/udp"
     volumes:
       - ./minecraft:/data
     stdin_open: true

@@ -1,6 +1,7 @@
 import 'package:admincraft/controllers/connection_controller.dart';
 import 'package:admincraft/models/connection_status.dart';
 import 'package:admincraft/models/model.dart';
+import 'package:admincraft/models/minecraft_edition.dart';
 import 'package:admincraft/services/console_output_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -54,6 +55,8 @@ class OverviewView extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(height: 12),
+          _JoinCard(model: model),
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -164,6 +167,173 @@ class OverviewView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _JoinCard extends StatelessWidget {
+  final Model model;
+  const _JoinCard({required this.model});
+
+  @override
+  Widget build(BuildContext context) {
+    final server = model.selectedServer;
+    final isBedrock = server.edition == MinecraftEdition.bedrock;
+    final port = server.gamePort ?? (isBedrock ? 19132 : 25565);
+    final host = server.gameHost.trim();
+    final address = host.contains(':') && !host.startsWith('[')
+        ? '[$host]'
+        : host;
+    final instructions = isBedrock
+        ? 'Minecraft Bedrock: Play → Servers → Add Server\nServer address: $host\nPort: $port'
+        : 'Minecraft Java: Multiplayer → Add Server\nServer address: $address:$port';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('How to join', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            if (host.isEmpty)
+              const Text(
+                'Add the Minecraft game address to share joining instructions. This can differ from your Admincraft bridge address.',
+              )
+            else
+              SelectableText(instructions),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => _EditJoinDialog(model: model),
+                  ),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(
+                    host.isEmpty ? 'Set game address' : 'Edit address',
+                  ),
+                ),
+                if (host.isNotEmpty)
+                  FilledButton.tonalIcon(
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: instructions),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Joining instructions copied'),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy instructions'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditJoinDialog extends StatefulWidget {
+  final Model model;
+  const _EditJoinDialog({required this.model});
+  @override
+  State<_EditJoinDialog> createState() => _EditJoinDialogState();
+}
+
+class _EditJoinDialogState extends State<_EditJoinDialog> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _host;
+  late final TextEditingController _port;
+
+  @override
+  void initState() {
+    super.initState();
+    final server = widget.model.selectedServer;
+    _host = TextEditingController(text: server.gameHost);
+    _port = TextEditingController(
+      text:
+          (server.gamePort ??
+                  (server.edition == MinecraftEdition.bedrock ? 19132 : 25565))
+              .toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _host.dispose();
+    _port.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Minecraft game address'),
+    content: Form(
+      key: _form,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Use the public address players enter in Minecraft, not the Admincraft bridge address.',
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _host,
+              decoration: const InputDecoration(
+                labelText: 'Game address',
+                hintText: 'IP address or hostname',
+              ),
+              validator: (value) {
+                final host = (value ?? '').trim();
+                if (host.isEmpty) return 'Enter the game address';
+                if (RegExp(r'[\s/]').hasMatch(host)) {
+                  return 'Enter a hostname or IP address without a URL';
+                }
+                return null;
+              },
+            ),
+            TextFormField(
+              controller: _port,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Game port'),
+              validator: (value) {
+                final port = int.tryParse((value ?? '').trim());
+                return port == null || port < 1 || port > 65535
+                    ? 'Enter a port from 1 to 65535'
+                    : null;
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () async {
+          if (!_form.currentState!.validate()) return;
+          await widget.model.setGameJoinDetails(
+            _host.text,
+            int.parse(_port.text.trim()),
+          );
+          if (context.mounted) Navigator.pop(context);
+        },
+        child: const Text('Save'),
+      ),
+    ],
+  );
 }
 
 class _DiagnosticsCard extends StatelessWidget {
