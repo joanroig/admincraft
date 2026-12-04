@@ -47,6 +47,8 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
   String _cachedSearch = '';
   String _cachedFilter = '';
   bool? _cachedHideCommonNoise;
+  ConsoleLogFilter _logFilter = ConsoleLogFilter.relevant;
+  ConsoleLogFilter? _cachedLogFilter;
   List<String> _cachedVisibleLines = const [];
 
   void _refreshSuggestions() {
@@ -109,6 +111,9 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _model = Provider.of<Model>(context, listen: false);
+    _logFilter = _model.hideCommonConsoleNoise
+        ? ConsoleLogFilter.relevant
+        : ConsoleLogFilter.all;
     _lastServerId = _model.selectedServerId;
     _scrollController.addListener(_syncScrollButton);
 
@@ -270,11 +275,12 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
   List<String> _visibleOutputLines(String output) {
     final search = _searchController.text.trim().toLowerCase();
     final filter = _model.consoleFilterPattern;
-    final hideCommonNoise = _model.hideCommonConsoleNoise;
+    final hideCommonNoise = _logFilter == ConsoleLogFilter.relevant;
     if (_cachedOutput == output &&
         _cachedSearch == search &&
         _cachedFilter == filter &&
-        _cachedHideCommonNoise == hideCommonNoise) {
+        _cachedHideCommonNoise == hideCommonNoise &&
+        _cachedLogFilter == _logFilter) {
       return _cachedVisibleLines;
     }
 
@@ -282,7 +288,9 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
       output,
       hideCommonNoise: hideCommonNoise,
       containing: filter,
+      filter: _logFilter,
     );
+    _cachedLogFilter = _logFilter;
     _cachedOutput = output;
     _cachedSearch = search;
     _cachedFilter = filter;
@@ -435,6 +443,38 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
               ),
             ),
           const SizedBox(width: 4),
+          PopupMenuButton<ConsoleLogFilter>(
+            tooltip: 'Filter console output',
+            icon: const Icon(Icons.filter_list),
+            initialValue: _logFilter,
+            onSelected: (filter) async {
+              setState(() => _logFilter = filter);
+              if (filter == ConsoleLogFilter.relevant ||
+                  filter == ConsoleLogFilter.all) {
+                await _model.setHideCommonConsoleNoise(
+                  filter == ConsoleLogFilter.relevant,
+                );
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: ConsoleLogFilter.relevant,
+                child: Text('Relevant output'),
+              ),
+              PopupMenuItem(
+                value: ConsoleLogFilter.all,
+                child: Text('All output'),
+              ),
+              PopupMenuItem(
+                value: ConsoleLogFilter.players,
+                child: Text('Player activity'),
+              ),
+              PopupMenuItem(
+                value: ConsoleLogFilter.warnings,
+                child: Text('Warnings and errors'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: _model.terminalAutoScroll
                 ? 'Disable automatic scrolling'

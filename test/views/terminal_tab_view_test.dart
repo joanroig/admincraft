@@ -36,6 +36,40 @@ void main() {
     return model;
   }
 
+  testWidgets(
+    'console filter switches between relevant, all, warnings, and player activity',
+    (tester) async {
+      await pumpTerminal(
+        tester,
+        output: const [
+          '>....\r\x1b[K[09:20:19 INFO]: Thread RCON Client /172.22.0.2 started',
+          '>....\r\x1b[K[09:20:20 INFO]: Alex joined the game',
+          '>....\r\x1b[K[09:20:21 WARN]: Server is overloaded',
+        ],
+      );
+      expect(find.textContaining('RCON Client'), findsNothing);
+      expect(find.text('Alex joined the game'), findsOneWidget);
+      await tester.tap(find.byTooltip('Filter console output'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All output').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('RCON Client'), findsOneWidget);
+      expect(find.textContaining('>....'), findsNothing);
+      await tester.tap(find.byTooltip('Filter console output'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Warnings and errors').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Server is overloaded'), findsOneWidget);
+      expect(find.text('Alex joined the game'), findsNothing);
+      await tester.tap(find.byTooltip('Filter console output'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Player activity').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Alex joined the game'), findsOneWidget);
+      expect(find.text('Server is overloaded'), findsNothing);
+    },
+  );
+
   testWidgets('console hides dates by default and clears numeric suggestions', (
     tester,
   ) async {
