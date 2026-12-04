@@ -127,6 +127,51 @@
           animation: none;
         }
       }
+
+      /* Offers a newer deployment. Plain HTML above the Flutter view, so it
+         works on any screen and never interrupts what is being typed. */
+      #update-banner {
+        position: fixed;
+        z-index: 2147483647;
+        left: 50%;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        width: min(440px, calc(100% - 32px));
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 12px 12px 16px;
+        border-radius: 14px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--page);
+        border: 1px solid var(--track);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+      #update-banner[hidden] {
+        display: none;
+      }
+      #update-banner span {
+        flex: 1;
+      }
+      #update-banner button {
+        font: inherit;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 8px 14px;
+        cursor: pointer;
+        border: 0;
+      }
+      #update-banner .update {
+        color: var(--page);
+        background: var(--accent);
+      }
+      #update-banner .later {
+        color: var(--muted);
+        background: transparent;
+      }
     </style>
   </head>
   <body>
@@ -135,6 +180,11 @@
       <div class="title">Admincraft</div>
       <div class="hint">Starting up…</div>
       <div class="spinner"></div>
+    </div>
+    <div id="update-banner" role="status" aria-live="polite" hidden>
+      <span>A new version of Admincraft is available.</span>
+      <button type="button" class="later">Later</button>
+      <button type="button" class="update">Update</button>
     </div>
 
     <script>
@@ -188,14 +238,24 @@
 
       // Installed web apps, iOS ones above all, are usually resumed from
       // memory rather than reloaded, so they can keep running an old build for
-      // days. When the app comes back to the foreground, compare the deployed
-      // build with the running one and reload only if it changed.
+      // days. Compare the deployed build with the running one when the app
+      // returns to the foreground and every 15 minutes while it is open, and
+      // offer the newer one. Updating reloads the page, so it waits for a tap.
       (function () {
         var meta = document.querySelector('meta[name="admincraft-build"]');
         var running = meta && meta.content;
         if (!running || running === "development" || !window.fetch) return;
+        var banner = document.getElementById("update-banner");
         var checking = false;
         var lastCheck = Date.now();
+        var dismissed = null;
+
+        banner.querySelector(".update").addEventListener("click", function () {
+          location.reload();
+        });
+        banner.querySelector(".later").addEventListener("click", function () {
+          banner.hidden = true;
+        });
 
         function checkForNewBuild() {
           if (checking || document.visibilityState !== "visible") return;
@@ -210,9 +270,15 @@
               var match = html.match(
                 /<meta name="admincraft-build" content="([^"]+)"/
               );
-              if (match && match[1] !== running && match[1] !== "development") {
-                location.reload();
+              var deployed = match && match[1];
+              if (!deployed || deployed === running || deployed === "development") {
+                return;
               }
+              // "Later" hides this build's offer until the app is next
+              // resumed; a newer deployment is offered straight away.
+              if (deployed === dismissed && banner.hidden) return;
+              dismissed = deployed;
+              banner.hidden = false;
             })
             .catch(function () {})
             .then(function () {
@@ -220,10 +286,14 @@
             });
         }
 
-        document.addEventListener("visibilitychange", checkForNewBuild);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") dismissed = null;
+          checkForNewBuild();
+        });
         window.addEventListener("pageshow", function (event) {
           if (event.persisted) checkForNewBuild();
         });
+        setInterval(checkForNewBuild, 15 * 60 * 1000);
       })();
     </script>
     <script src="flutter_bootstrap.js" async></script>
