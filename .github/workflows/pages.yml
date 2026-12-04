@@ -74,6 +74,14 @@ jobs:
           --dart-define=ADMINCRAFT_BUILD_TIME=${{ env.BUILD_TIME }}
           --dart-define=ADMINCRAFT_GOOGLE_WEB_CLIENT_ID=${{ secrets.ADMINCRAFT_GOOGLE_WEB_CLIENT_ID }}
 
+      # Lets an installed web app notice this deployment when it resumes.
+      - name: Stamp web build
+        shell: bash
+        run: |
+          build="$(git rev-parse HEAD)"
+          sed -i 's|<meta name="admincraft-build" content="development" />|<meta name="admincraft-build" content="'"$build"'" />|' build/web/index.html
+          grep -q "content=\"$build\"" build/web/index.html
+
       - name: Build documentation inside the web app artifact
         run: python -m mkdocs build --strict --site-dir build/web/docs
         env:
