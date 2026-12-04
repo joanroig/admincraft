@@ -3,21 +3,18 @@
  * Flutter's own service worker is deprecated and now unregisters itself on
  * activation, so caching has to be handled here.
  *
- * The strategy is chosen to make repeat visits fast without ever pinning
- * someone to an old build, which matters for a tool that controls a server:
- *
- *   - Navigations go to the network first. A new deployment is therefore
- *     picked up as soon as the user has connectivity, and the cached page is
- *     only used when the network fails.
- *   - Everything else is served from cache immediately and refreshed in the
- *     background (stale-while-revalidate), so the engine and assets do not
- *     have to be downloaded again while updates still land on the next load.
+ * Every same-origin request goes to the network first and falls back to the
+ * cache only when the network fails. Flutter's build files keep the same URLs
+ * from one deployment to the next, so serving them from cache first ran each
+ * launch on the previous build and left installed iOS web apps behind. The
+ * browser's HTTP cache still revalidates unchanged files with their ETag, so a
+ * normal launch does not download the app again.
  *
  * Bump CACHE_VERSION to discard everything cached by a previous version.
  */
 'use strict';
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `admincraft-${CACHE_VERSION}`;
 
 self.addEventListener('install', (event) => {
@@ -37,47 +34,26 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Puts a response in the cache, ignoring anything not worth storing. */
+/** Keeps a copy of a successful same-origin response for offline use. */
 async function store(request, response) {
-  if (!response || !response.ok || response.type !== 'basic') return response;
-  // Clone before yielding: the browser may start consuming the original
-  // response as soon as respondWith receives it.
-  const copy = response.clone();
+  if (!response || !response.ok || response.type !== 'basic') return;
   const cache = await caches.open(CACHE_NAME);
-  await cache.put(request, copy);
-  return response;
+  await cache.put(request, response);
 }
 
-async function networkFirst(request) {
+async function networkFirst(request, waitUntil) {
   try {
-    return await store(request, await fetch(request));
+    const response = await fetch(request);
+    // Clone before yielding: the browser may start consuming the original
+    // response as soon as respondWith receives it. The cache write continues
+    // in the background so a cold visitor never waits for Cache Storage.
+    waitUntil(store(request, response.clone()).catch(() => undefined));
+    return response;
   } catch (e) {
     const cached = await caches.match(request);
     if (cached) return cached;
     throw e;
   }
-}
-
-async function staleWhileRevalidate(request, waitUntil) {
-  const cached = await caches.match(request);
-
-  // Do not make a cold visitor wait for Cache Storage to write multi-megabyte
-  // Flutter engine and application files. Return the network response as soon
-  // as it arrives and keep the cache write alive in the background.
-  const network = fetch(request);
-  const refresh = network
-    .then((response) => store(request, response))
-    .catch(() => undefined);
-  waitUntil(refresh);
-
-  // Serve the cached copy the moment there is one; the refresh continues in
-  // the background and is used by the next load. waitUntil is called while the
-  // event is still active, which keeps the worker alive for that refresh.
-  if (cached) {
-    return cached;
-  }
-
-  return network;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -90,10 +66,5 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request));
-    return;
-  }
-
-  event.respondWith(staleWhileRevalidate(request, (promise) => event.waitUntil(promise)));
+  event.respondWith(networkFirst(request, (promise) => event.waitUntil(promise)));
 });

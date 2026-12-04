@@ -19,6 +19,9 @@
     <meta charset="UTF-8" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
     <meta name="description" content="Manage Minecraft Bedrock and Java servers from the browser. Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft." />
+    <!-- Replaced with the commit by the Pages workflow; used to notice a newer
+         deployment when an installed web app resumes. -->
+    <meta name="admincraft-build" content="development" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
     <!-- Web app meta tags & icons. The apple-prefixed tag is deprecated but
@@ -182,6 +185,46 @@
           });
         }
       }
+
+      // Installed web apps, iOS ones above all, are usually resumed from
+      // memory rather than reloaded, so they can keep running an old build for
+      // days. When the app comes back to the foreground, compare the deployed
+      // build with the running one and reload only if it changed.
+      (function () {
+        var meta = document.querySelector('meta[name="admincraft-build"]');
+        var running = meta && meta.content;
+        if (!running || running === "development" || !window.fetch) return;
+        var checking = false;
+        var lastCheck = Date.now();
+
+        function checkForNewBuild() {
+          if (checking || document.visibilityState !== "visible") return;
+          if (Date.now() - lastCheck < 60 * 1000) return;
+          checking = true;
+          lastCheck = Date.now();
+          fetch(new URL("index.html", document.baseURI), { cache: "no-store" })
+            .then(function (response) {
+              return response.ok ? response.text() : "";
+            })
+            .then(function (html) {
+              var match = html.match(
+                /<meta name="admincraft-build" content="([^"]+)"/
+              );
+              if (match && match[1] !== running && match[1] !== "development") {
+                location.reload();
+              }
+            })
+            .catch(function () {})
+            .then(function () {
+              checking = false;
+            });
+        }
+
+        document.addEventListener("visibilitychange", checkForNewBuild);
+        window.addEventListener("pageshow", function (event) {
+          if (event.persisted) checkForNewBuild();
+        });
+      })();
     </script>
     <script src="flutter_bootstrap.js" async></script>
   </body>
