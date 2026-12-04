@@ -1,5 +1,7 @@
 import 'package:admincraft/data/bedrock_gamerules.dart';
 import 'package:admincraft/data/bedrock_ids.dart';
+import 'package:admincraft/data/java_command_tree.dart';
+import 'package:admincraft/data/java_commands.dart';
 import 'package:admincraft/data/java_ids.dart';
 import 'package:admincraft/data/java_registry.dart';
 import 'package:admincraft/data/minecraft_commands.dart';
@@ -59,6 +61,10 @@ class CommandCompletion {
       );
     }
 
+    if (_usesJavaTree(words.first, edition, includeMinecraftCommands)) {
+      return _javaSuggest(input, onlinePlayers, javaRegistryRules);
+    }
+
     final command = MinecraftCommands.byName(
       edition,
       includeMinecraftCommands: includeMinecraftCommands,
@@ -82,21 +88,159 @@ class CommandCompletion {
           .toList();
     }
 
-    final arg = edition == MinecraftEdition.java
-        ? _javaArgumentAt(command, argIndex)
-        : command.argAt(argIndex);
+    final arg = command.argAt(argIndex);
     if (arg == null) return const [];
 
     return _forArg(arg, prefix, onlinePlayers, edition, javaRegistryRules);
   }
 
-  static CommandArg? _javaArgumentAt(BedrockCommand command, int wordIndex) {
-    for (final argument in command.args) {
-      final width = argument.type == ArgType.position ? 3 : 1;
-      if (wordIndex < width) return argument;
-      wordIndex -= width;
+  /// Java Minecraft commands are read from the generated command tree, which
+  /// knows every vanilla argument; Bedrock, the bridge's own `admincraft`
+  /// command and plugin commands use the hand-written definitions.
+  static bool _usesJavaTree(
+    String name,
+    MinecraftEdition edition,
+    bool includeMinecraftCommands,
+  ) =>
+      edition == MinecraftEdition.java &&
+      includeMinecraftCommands &&
+      JavaCommandTree.root.children.containsKey(name.toLowerCase());
+
+  static List<Completion> _javaSuggest(
+    String input,
+    Set<String> onlinePlayers,
+    bool? javaRegistryRules,
+  ) {
+    final (words, atNewWord) = JavaCommandTree.tokenize(input.trimLeft());
+    final complete = atNewWord ? words : words.sublist(0, words.length - 1);
+    final prefix = atNewWord ? '' : words.last;
+
+    final literals = <Completion>[];
+    final values = <Completion>[];
+    for (final cursor in JavaCommandTree.locate(complete)) {
+      // Game rule names differ between Java versions, so they come from the
+      // list matching what the connected server reports.
+      if (cursor.partial == null &&
+          cursor.path.length == 1 &&
+          cursor.path.first.name == 'gamerule') {
+        values.addAll(
+          _forArg(
+            const CommandArg('rule', ArgType.gamerule),
+            prefix,
+            onlinePlayers,
+            MinecraftEdition.java,
+            javaRegistryRules,
+          ),
+        );
+        continue;
+      }
+      for (final node in JavaCommandTree.candidates(cursor)) {
+        if (node.isLiteral) {
+          // After `execute ... run` the next word is a whole command.
+          final isCommand = identical(
+            JavaCommandTree.root.children[node.name],
+            node,
+          );
+          literals.add(
+            Completion(
+              node.name,
+              isCommand
+                  ? JavaCommands.describe(node.name)?.description ?? ''
+                  : '',
+              isCommand ? null : ArgType.literal,
+            ),
+          );
+        } else {
+          values.addAll(
+            _forJavaNode(node, cursor.partialOffset, prefix, onlinePlayers),
+          );
+        }
+      }
     }
-    return command.argAt(command.args.length);
+
+    final seen = <String>{};
+    return [
+      ..._rank(literals, prefix),
+      ...values,
+    ].where((entry) => seen.add(entry.value)).take(_limit).toList();
+  }
+
+  static List<Completion> _forJavaNode(
+    JavaNode node,
+    int offset,
+    String prefix,
+    Set<String> onlinePlayers,
+  ) {
+    final type = JavaCommandTree.argType(node);
+    if (node.isPosition) {
+      final width = node.width;
+      final options = offset == 0
+          ? [List.filled(width, '~').join(' '), if (width == 3) '^ ^ ^', '~']
+          : ['~'];
+      return [
+        for (final option in options)
+          if (option.startsWith(prefix))
+            Completion(option, 'relative position', ArgType.position),
+      ];
+    }
+    final fixed = JavaCommandTree.fixedValues(node);
+    if (fixed.isNotEmpty) {
+      return _rank([
+        for (final value in fixed)
+          Completion(value, node.name, ArgType.literal),
+      ], prefix);
+    }
+    switch (type) {
+      case ArgType.player:
+      case ArgType.entity:
+        if (node.parser != 'entity' &&
+            node.parser != 'game_profile' &&
+            node.parser != 'score_holder') {
+          return _identifiers(JavaRegistry.entities, type, prefix, true);
+        }
+        final everyone =
+            node.parser == 'entity' && node.properties['type'] != 'players';
+        return [
+          ..._rank([
+            for (final player in onlinePlayers)
+              Completion(player, 'online', ArgType.player),
+          ], prefix),
+          ..._rank([
+            for (final selector in [
+              '@a',
+              '@p',
+              '@r',
+              '@s',
+              if (everyone) ...['@e', '@n'],
+            ])
+              Completion(selector, 'selector', ArgType.player),
+          ], prefix),
+        ];
+      case ArgType.item:
+        return _identifiers(JavaRegistry.items, type, prefix, true);
+      case ArgType.block:
+        return _identifiers(JavaRegistry.blocks, type, prefix, true);
+      case ArgType.effect:
+        return _identifiers(JavaRegistry.effects, type, prefix, true);
+      case ArgType.enchantment:
+        return _identifiers(JavaRegistry.enchantments, type, prefix, true);
+      case ArgType.resource:
+        final registry = JavaCommandTree.registryOf(node);
+        if (registry == null) return const [];
+        return _identifiers(JavaRegistry.ids(registry), type, prefix, true);
+      case ArgType.number:
+        const counts = {'count', 'amount', 'levels', 'maxCount'};
+        if (!counts.contains(node.name)) return const [];
+        return _forArg(
+          CommandArg(node.name, ArgType.number),
+          prefix,
+          const {},
+          MinecraftEdition.java,
+          null,
+        );
+      default:
+        return const [];
+    }
   }
 
   /// The command whose syntax should be displayed for [input], if any.
@@ -113,6 +257,14 @@ class CommandCompletion {
         .where((w) => w.isNotEmpty)
         .toList();
     if (words.isEmpty) return null;
+    if (_usesJavaTree(words.first, edition, includeMinecraftCommands)) {
+      final described = JavaCommands.describe(words.first.toLowerCase());
+      return JavaCommandTree.syntaxFor(
+        input,
+        described?.description ?? 'Minecraft command',
+        described?.category ?? 'More Java commands',
+      );
+    }
     return MinecraftCommands.byName(
       edition,
       includeMinecraftCommands: includeMinecraftCommands,
@@ -137,6 +289,9 @@ class CommandCompletion {
         .where((word) => word.isNotEmpty)
         .toList();
     if (words.isEmpty) return null;
+    if (_usesJavaTree(words.first, edition, includeMinecraftCommands)) {
+      return JavaCommandTree.missingArgument(input);
+    }
     final command = MinecraftCommands.byName(
       edition,
       includeMinecraftCommands: includeMinecraftCommands,
@@ -153,7 +308,15 @@ class CommandCompletion {
   }
 
   /// Which argument index [input] is currently on, for highlighting the hint.
-  static int activeArgIndex(String input) {
+  static int activeArgIndex(
+    String input, {
+    MinecraftEdition edition = MinecraftEdition.bedrock,
+    bool includeMinecraftCommands = true,
+  }) {
+    final first = input.trimLeft().split(' ').first;
+    if (_usesJavaTree(first, edition, includeMinecraftCommands)) {
+      return JavaCommandTree.activeArgIndex(input);
+    }
     final atNewWord = input.isEmpty || input.endsWith(' ');
     final words = input
         .trimLeft()
@@ -276,6 +439,7 @@ class CommandCompletion {
             .toList();
       case ArgType.text:
       case ArgType.position:
+      case ArgType.resource:
         return const [];
     }
   }
