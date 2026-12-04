@@ -53,8 +53,8 @@ Current bridge connections also complete these diagnostic commands:
 On Java servers, completion follows Minecraft's own command tree: every
 vanilla command, subcommand and argument completes, including `execute ... run`
 chains, coordinates, selectors, and identifiers such as items, blocks, mobs,
-biomes and sounds. The data is regenerated automatically for each Minecraft
-release (see [Minecraft command data](../development/minecraft-data.md)).
+biomes and sounds. Items, blocks, mobs and effects show their game icon. The
+data and icons are regenerated automatically for each Minecraft release (see [Minecraft command data](../development/minecraft-data.md)).
 
 The completion strip and controls follow the capabilities advertised by the
 bridge. A read-only key therefore offers diagnostics and logs without exposing
