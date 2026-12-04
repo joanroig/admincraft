@@ -18,7 +18,7 @@ its own console transcript and connection settings.
 **Console** shows server output and accepts commands. Useful controls include:
 
 - Search within the visible transcript.
-- Use **Filter console output** to choose relevant output, all output, player activity, or warnings and errors. The relevant view hides routine connection and status noise; **All output** brings it back. The relevant/all choice is saved as your default.
+- Use **Filter console output** to choose relevant output, all output, player activity, or warnings and errors. The relevant view hides routine connection, status, startup, and backup noise; **All output** brings it back. The relevant/all choice is saved as your default.
 - Pause or resume automatic scrolling.
 - Jump to the latest output when you have scrolled away from it.
 - Recall command history and use command completion.

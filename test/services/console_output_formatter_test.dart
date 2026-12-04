@@ -75,6 +75,33 @@ Admincraft connected to bedrock bridge (commands, logs, restart)
     );
   });
 
+  test(
+    'relevant view hides startup and backup clutter but retains warnings',
+    () {
+      const output = '''
+DEBU[0000] Using /data to match uid and gid
+############################
+#       LOADING VANILLA WORLD       #
+Contents of server.properties: {many settings}
+2026-12-03T21:02:51.075Z INFO mc-server-runner Remote console session accepted (bedrockifier)
+Moaiworld/db/0123.ldb:2130041, Moaiworld/db/0456.ldb:1500
+[2026-12-03 23:00:00 WARN] Remote console session failed
+[2026-12-03 23:00:01 INFO] Server started.
+''';
+      final relevant = ConsoleOutputFormatter.visibleLines(
+        output,
+        hideCommonNoise: true,
+      );
+      expect(relevant, hasLength(2));
+      expect(relevant.first, contains('WARN'));
+      expect(relevant.last, contains('Server started'));
+      expect(
+        ConsoleOutputFormatter.visibleLines(output, hideCommonNoise: false),
+        hasLength(8),
+      );
+    },
+  );
+
   test('warning filter includes Java decoder exceptions', () {
     const output =
         '[21:22:30 INFO]: lost connection: DecoderException: Packet too large\n[21:23:00 INFO]: Server ready';
