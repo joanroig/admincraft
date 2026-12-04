@@ -50,6 +50,12 @@ Current bridge connections also complete these diagnostic commands:
 - `admincraft start-server`, `stop-server`, and `restart-server` manage the
   container when the profile uses an admin key.
 
+On Java servers, completion follows Minecraft's own command tree: every
+vanilla command, subcommand and argument completes, including `execute ... run`
+chains, coordinates, selectors, and identifiers such as items, blocks, mobs,
+biomes and sounds. The data is regenerated automatically for each Minecraft
+release (see [Minecraft command data](../development/minecraft-data.md)).
+
 The completion strip and controls follow the capabilities advertised by the
 bridge. A read-only key therefore offers diagnostics and logs without exposing
 Minecraft commands; a command key omits lifecycle actions.

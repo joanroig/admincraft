@@ -64,6 +64,7 @@ nav:
       - Developer documentation: development/index.md
       - Build from source: development/building.md
       - Google Drive OAuth for custom builds: development/google-drive-oauth.md
+      - Minecraft command data: development/minecraft-data.md
       - Logo and brand assets: logo/LOGO_DESIGN.md
   - Open Admincraft ↗: https://joanroig.github.io/admincraft/
 

@@ -77,6 +77,10 @@ class CompletionIcons {
         return Icons.rule;
       case ArgType.literal:
         return Icons.label_outline;
+      case ArgType.position:
+        return Icons.place_outlined;
+      case ArgType.resource:
+        return Icons.category_outlined;
       default:
         return Icons.terminal;
     }
