@@ -8,6 +8,46 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('joining address is saved separately from the bridge', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final model = Model(PersistenceService(prefs));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: model),
+          ChangeNotifierProvider(create: (_) => ConnectionController()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: OverviewView(onOpenConsole: () {}, onEditServer: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set game address'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Game address'),
+      'example.org',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Game port'),
+      '19132',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(model.selectedServer.gameHost, 'example.org');
+    expect(model.selectedServer.gamePort, 19132);
+    expect(model.selectedServer.ip, isEmpty);
+    final restored = Model(PersistenceService(prefs));
+    expect(restored.selectedServer.gameHost, 'example.org');
+    expect(find.text('Copy instructions'), findsOneWidget);
+  });
+
   testWidgets(
     'recent activity follows console filtering and timestamp settings',
     (tester) async {

@@ -20,6 +20,19 @@ Check that **IP / Hostname** and **Secret Key** are filled in, then save the pro
 4. Test whether the device can reach the server network.
 5. Recheck the selected [connection security mode](guides/connection-security.md).
 
+## Bedrock players cannot join after a server update
+
+Bedrock 1.26.50 and later use NetherNet by default. Confirm the server publishes
+TCP `19132` for signaling and the configured UDP gameplay range, and that both
+are allowed by the host and cloud firewalls. The range must be advertised with
+an address reachable by players. See the [Bedrock server setup](server/SERVER_SETUP.md#minecraft-bedrock-ports).
+A healthy container or a local status check alone does not prove public gameplay works.
+
+Some iOS clients have been reported to fail the signaling TLS handshake even
+when plain HTTP works. See the [upstream issue](https://github.com/itzg/docker-minecraft-bedrock-server/issues/680)
+for current status and a reported trusted-certificate reverse-proxy workaround.
+Check the affected client and server setup before changing existing web services.
+
 ## The web app refuses a Private network connection
 
 An HTTPS page cannot connect to `ws://`. Use a `wss://` endpoint with **Public certificate**, or use a native Admincraft build with Tailscale or another private network.
