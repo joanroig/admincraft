@@ -99,7 +99,8 @@ Our [Contribution Guide](https://github.com/joanroig/admincraft/blob/main/CONTRI
 
 ## ![Admincraft logo](docs/logo/variants/enderman.png) Credits
 
-- Item icons from [mcicons](https://github.com/themuhamed/mcicons) by @themuhamed, used under the MIT License.
+- Item icons rendered by [mcicons](https://github.com/themuhamed/mcicons) by @themuhamed. Its code is MIT licensed; the artwork belongs to Mojang.
+- Item, block, mob and effect icons in `assets/minecraft_icons` are rendered from Minecraft's own textures by `tool/minecraft_data/render_icons.py`. Minecraft textures are © Mojang AB / Microsoft. Admincraft is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.
 
 Docker tools
 

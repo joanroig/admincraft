@@ -82,9 +82,14 @@ flutter:
     - docs/logo/variants/drowned.png
     - docs/logo/variants/zombie.png
     - docs/logo/variants/enderman.png
-    # Item icons from mcicons (MIT), named after Minecraft identifiers.
+    # Item icons from mcicons, named after Minecraft identifiers.
     # See the credits in README.md.
     - assets/mcicons/
+    # Item, block, mob and effect icons rendered from the game by
+    # tool/minecraft_data/render_icons.py; regenerated with each release.
+    - assets/minecraft_icons/
+    - assets/minecraft_icons/entity/
+    - assets/minecraft_icons/effect/
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 
