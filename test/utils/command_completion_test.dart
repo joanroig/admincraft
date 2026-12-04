@@ -21,7 +21,7 @@ void main() {
 
     expect(java('give Alex minecraft:goat_h'), contains('minecraft:goat_horn'));
     expect(java('setblock ~ ~ ~ water'), contains('water'));
-    expect(java('fill ~ ~ ~ ~1 ~1 ~1 poplar_p'), contains('poplar_planks'));
+    expect(java('fill ~ ~ ~ ~1 ~1 ~1 dark_oak_p'), contains('dark_oak_planks'));
     expect(java('give Alex water'), isNot(contains('water')));
   });
   test('Bedrock browser covers the stable server command catalogue', () {
