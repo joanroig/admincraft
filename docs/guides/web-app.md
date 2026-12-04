@@ -52,4 +52,12 @@ Copy/paste and file import/export are supported. Your browser may ask for clipbo
 
 ## Offline behavior
 
-After the first successful visit, Admincraft caches its application files for faster repeat loads. A network connection is still required to reach the server, and opening the app online periodically ensures the latest version is cached.
+After the first successful visit, Admincraft keeps a copy of its application files so it can still open without a connection. Online, it always loads the latest version. A network connection is still required to reach the server.
+
+## Updates
+
+An app added to the home screen is usually resumed rather than reloaded, so it
+checks for a newer version whenever it returns to the foreground and every 15
+minutes while open. When one is available, a banner offers **Update**, which
+reloads the app, or **Later**, which hides the banner until the app is next
+resumed.

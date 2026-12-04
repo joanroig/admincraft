@@ -9,6 +9,14 @@ application-data folder. It cannot see the rest of your Drive. Server
 addresses, certificates, secret keys, and custom server logos are encrypted
 before upload with the passphrase you choose.
 
+## Restore on a new device
+
+A device with no servers yet, including a web app newly added to an iPhone home
+screen (it does not share Safari's storage), shows **Restore from Google
+Drive** on its welcome screen. Sign in, choose **Restore**, and enter your sync
+passphrase: the servers are restored, Admincraft connects, and sync is turned
+on. Choosing **Not now** keeps the welcome screen; the button stays available.
+
 ## Start syncing
 
 1. Open **Settings → Data & Sync**.

@@ -164,13 +164,16 @@ class _DataSyncViewState extends State<DataSyncView> {
   }
 
   Future<void> _enableDriveDownload() async {
-    final confirmed = await DialogUtils.confirmAction(
-      context,
-      title: 'Use the Google Drive copy?',
-      message:
-          'The Drive profiles will replace the server profiles on this device.',
-      confirmLabel: 'Continue',
-    );
+    // Nothing to lose on a device without a configured server.
+    final confirmed =
+        !_model.onboardingCompleted ||
+        await DialogUtils.confirmAction(
+          context,
+          title: 'Use the Google Drive copy?',
+          message:
+              'The Drive profiles will replace the server profiles on this device.',
+          confirmLabel: 'Continue',
+        );
     if (!confirmed || !mounted) return;
     final passphrase = await DialogUtils.promptForPassphrase(
       context,
