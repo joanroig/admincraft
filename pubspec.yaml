@@ -34,7 +34,7 @@ dependencies:
   package_info_plus: ^8.0.2
   url_launcher: ^6.3.3
   web_socket_channel: ^3.0.3
-  dart_jsonwebtoken: ^2.14.0
+  dart_jsonwebtoken: ^3.4.1
   cryptography: ^2.9.0
   web: ^1.1.2
   # The following adds the Cupertino Icons font to your application.
