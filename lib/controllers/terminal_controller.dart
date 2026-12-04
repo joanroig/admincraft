@@ -79,7 +79,7 @@ class TerminalController {
   }
 
   List<String> _extractPlaceholders(String command) {
-    final regex = RegExp(r'<(\w+)>');
+    final regex = RegExp(r'<([^<>\s]+)>');
     return regex.allMatches(command).map((match) => match.group(1)!).toList();
   }
 }

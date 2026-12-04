@@ -670,7 +670,13 @@ class _TerminalTabState extends State<TerminalTab> with WidgetsBindingObserver {
           if (command != null)
             _syntaxLine(
               command,
-              CommandCompletion.activeArgIndex(text),
+              CommandCompletion.activeArgIndex(
+                text,
+                edition: _model.minecraftEdition,
+                includeMinecraftCommands:
+                    _model.connectionSecurity.isDirectRcon ||
+                    _model.supportsBridgeCapability('commands'),
+              ),
               base,
               includeLogCount:
                   command.name == 'admincraft' &&

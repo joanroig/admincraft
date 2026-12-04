@@ -1,78 +1,41 @@
+import 'package:admincraft/data/java_command_tree.dart';
 import 'package:admincraft/models/bedrock_command.dart';
 
 /// Commands available from a vanilla-compatible Java server console.
 ///
-/// Paper, Purpur, Fabric, Forge and NeoForge may add more commands, but this
-/// catalog deliberately sticks to the common Java server surface.
+/// Paper, Purpur, Fabric, Forge and NeoForge may add more commands; those
+/// come from the connected server's own command list instead.
 class JavaCommands {
+  /// Every vanilla command in the generated tree. The common ones carry a
+  /// hand-written description; the rest take their syntax from the tree, so
+  /// a new Minecraft release adds its commands here without code changes.
   static final List<BedrockCommand> all = [
     ..._described,
-    for (final name in _otherDedicatedCommands)
-      BedrockCommand(
-        name,
-        'Use help $name for server syntax',
-        'More Java commands',
-      ),
+    for (final name in JavaCommandTree.commandNames)
+      if (!_describedNames.contains(name)) _fromTree(name),
   ];
 
-  // Additional dedicated server roots from the Java 26.3 command report.
-  static const _otherDedicatedCommands = [
-    'advancement',
-    'attribute',
-    'bossbar',
-    'clone',
-    'compute',
-    'damage',
-    'data',
-    'datapack',
-    'debug',
-    'defaultgamemode',
-    'dialog',
-    'execute',
-    'experience',
-    'fetchprofile',
-    'fillbiome',
-    'forceload',
-    'function',
-    'item',
-    'jfr',
-    'locate',
-    'loot',
-    'me',
-    'particle',
-    'perf',
-    'place',
-    'playsound',
-    'posteffect',
-    'random',
-    'recipe',
-    'return',
-    'ride',
-    'rotate',
-    'schedule',
-    'scoreboard',
-    'setidletimeout',
-    'spectate',
-    'spreadplayers',
-    'stopsound',
-    'stopwatch',
-    'swing',
-    'tag',
-    'team',
-    'teammsg',
-    'teleport',
-    'tell',
-    'tellraw',
-    'test',
-    'tick',
-    'title',
-    'tm',
-    'transfer',
-    'trigger',
-    'version',
-    'w',
-    'waypoint',
-  ];
+  static final Set<String> _describedNames = {
+    for (final command in _described) command.name,
+  };
+
+  static BedrockCommand _fromTree(String name) {
+    final syntax = JavaCommandTree.syntaxFor('$name ', '', '');
+    return BedrockCommand(
+      name,
+      'Minecraft $name command',
+      'More Java commands',
+      args: syntax?.args ?? const [],
+    );
+  }
+
+  /// Description and category for [name], following aliases such as `tp`.
+  static BedrockCommand? describe(String name) {
+    final command = byName[name];
+    if (command != null) return command;
+    final redirect = JavaCommandTree.root.children[name]?.redirect;
+    return redirect == null ? null : byName[redirect.first];
+  }
 
   static const List<BedrockCommand> _described = [
     BedrockCommand('list', 'Show the players currently connected', 'Players'),

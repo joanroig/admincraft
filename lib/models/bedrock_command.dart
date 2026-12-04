@@ -30,8 +30,11 @@ enum ArgType {
   /// Free text, such as a chat message. Always the last argument.
   text,
 
-  /// Coordinates. No completions.
+  /// Coordinates, completed with relative `~` positions.
   position,
+
+  /// A Java identifier from another registry, such as a biome or a sound.
+  resource,
 }
 
 class CommandArg {
@@ -49,8 +52,18 @@ class CommandArg {
     this.options = const [],
   });
 
+  /// A keyword that must be typed as is, such as `players` in
+  /// `scoreboard players set`.
+  bool get isKeyword =>
+      type == ArgType.literal && options.length == 1 && options.first == name;
+
   /// Rendered the way Minecraft documents arguments: `<required>`, `[optional]`.
-  String get hint => required ? '<$name>' : '[$name]';
+  /// Keywords are shown bare, as they are typed.
+  String get hint => isKeyword
+      ? (required ? name : '[$name]')
+      : required
+      ? '<$name>'
+      : '[$name]';
 }
 
 class BedrockCommand {
