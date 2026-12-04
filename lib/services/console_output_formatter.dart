@@ -52,7 +52,27 @@ class ConsoleOutputFormatter {
       return true;
     }
     final message = ConsoleParser.stripPrefix(clean).trim().toLowerCase();
+    // Routine startup and backup output can be very large. Keep warnings and
+    // errors even when their text resembles a routine line.
+    if (RegExp(
+      r'\bwarn(?:ing)?\b|\berror\b|exception|\bfailed\b',
+      caseSensitive: false,
+    ).hasMatch(clean)) {
+      return false;
+    }
     return commonNoiseFragments.any(message.contains) ||
+        RegExp(r'^debu(?:g)?(?:\[\d+\]|\s)').hasMatch(message) ||
+        RegExp(r'^[#=\s]{8,}$').hasMatch(message) ||
+        RegExp(r'^#\s*loading vanilla world\s*#$').hasMatch(message) ||
+        message.startsWith('contents of server.properties:') ||
+        message.startsWith('server telemetry is currently not enabled') ||
+        message.startsWith('enabling this telemetry helps') ||
+        message.startsWith('to enable this feature, add the line') ||
+        message.startsWith('to the server.properties file in the handheld/') ||
+        message.contains('telemetry message') ||
+        message.contains('remote console session accepted') ||
+        message.contains('remote console session disconnected') ||
+        RegExp(r'(^|,\s*)[^,\s]+/db/[^,\s]+:\d+').hasMatch(message) ||
         ConsoleParser.isGameruleReply(message) ||
         RegExp(r'^daytime is \d+$').hasMatch(message) ||
         RegExp(r'^the time is \d+$').hasMatch(message) ||
