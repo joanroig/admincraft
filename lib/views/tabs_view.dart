@@ -9,6 +9,7 @@ import 'package:admincraft/utils/build_info.dart';
 import 'package:admincraft/utils/url_utils.dart';
 import 'package:admincraft/views/control_tab_view.dart';
 import 'package:admincraft/views/data_sync_view.dart';
+import 'package:admincraft/views/drive_restore_prompt.dart';
 import 'package:admincraft/views/more_view.dart';
 import 'package:admincraft/views/overview_view.dart';
 import 'package:admincraft/views/preferences_view.dart';
@@ -108,6 +109,7 @@ class _TabsState extends State<Tabs> {
   final List<_WorkspaceDestination> _navigationHistory = [];
   bool _serverEditorDirty = false;
   bool _unsavedDialogOpen = false;
+  bool _driveRestoreOpen = false;
 
   @override
   void initState() {
@@ -399,6 +401,48 @@ class _TabsState extends State<Tabs> {
     }
   }
 
+  /// Runs the Drive restore flow once for each offer the sync raises.
+  void _maybeOfferDriveRestore(bool pending) {
+    if (!pending || _driveRestoreOpen) return;
+    _driveRestoreOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (mounted) await showDriveRestorePrompt(context);
+      } finally {
+        _driveRestoreOpen = false;
+      }
+    });
+  }
+
+  /// The welcome screen's way back to servers saved in Google Drive.
+  Widget? _driveRestoreEntry(GoogleDriveSyncController drive) {
+    if (!drive.configured) return null;
+    if (!drive.signedIn) {
+      // The web renders Google's own button; other platforms start sign-in
+      // here, and the restore prompt follows as soon as it succeeds.
+      return drive.buildSignInButton() ??
+          OutlinedButton.icon(
+            onPressed: drive.busy ? null : drive.signIn,
+            icon: const Icon(Icons.cloud_download_outlined),
+            label: const Text('Restore from Google Drive'),
+          );
+    }
+    return OutlinedButton.icon(
+      onPressed: drive.busy || _driveRestoreOpen
+          ? null
+          : () async {
+              setState(() => _driveRestoreOpen = true);
+              try {
+                await showDriveRestorePrompt(context, ask: false);
+              } finally {
+                if (mounted) setState(() => _driveRestoreOpen = false);
+              }
+            },
+      icon: const Icon(Icons.cloud_download_outlined),
+      label: const Text('Restore from Google Drive'),
+    );
+  }
+
   Future<void> _serversImported() async {
     final model = context.read<Model>();
     final connection = context.read<ConnectionController>();
@@ -492,6 +536,11 @@ class _TabsState extends State<Tabs> {
     context.select<ConnectionController, ConnectionStatus>(
       (value) => value.status,
     );
+    _maybeOfferDriveRestore(
+      context.select<GoogleDriveSyncController, bool>(
+        (value) => value.restoreOfferPending,
+      ),
+    );
 
     return FutureBuilder<void>(
       future: _initializationFuture,
@@ -509,6 +558,9 @@ class _TabsState extends State<Tabs> {
           return Scaffold(
             body: PixelBackdrop(
               child: WelcomeView(
+                googleRestore: _driveRestoreEntry(
+                  context.watch<GoogleDriveSyncController>(),
+                ),
                 onAddServer: _startFirstServer,
                 onImport: () => _go(_WorkspaceDestination.dataSync),
                 onPreferences: () => _go(_WorkspaceDestination.preferences),

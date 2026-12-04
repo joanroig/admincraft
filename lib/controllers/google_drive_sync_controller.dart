@@ -17,6 +17,7 @@ class GoogleDriveSyncController with ChangeNotifier {
   static const _connectedKey = 'googleDriveConnected';
   static const _lastSyncKey = 'googleDriveLastSync';
   static const _passphraseKey = 'admincraft.google-drive.passphrase';
+  static const _restoreOfferDismissedKey = 'googleDriveRestoreOfferDismissed';
 
   final SharedPreferences _preferences;
   final GoogleAuthProvider _auth;
@@ -32,6 +33,7 @@ class GoogleDriveSyncController with ChangeNotifier {
   Future<void> Function()? _onRemoteApplied;
   bool _busy = false;
   bool _scheduledSyncRunning = false;
+  bool _restoreOfferPending = false;
   String? _error;
 
   GoogleDriveSyncController(
@@ -51,6 +53,13 @@ class GoogleDriveSyncController with ChangeNotifier {
   bool get busy => _busy;
   String? get error => _error;
   bool get automaticSyncEnabled => _preferences.getBool(_enabledKey) ?? false;
+
+  /// Whether to offer restoring the Drive copy right after signing in.
+  ///
+  /// Raised only for a device with no configured server, so a new install
+  /// (including an iOS home-screen app, which does not share Safari's storage)
+  /// gets its servers back in one step instead of a trip through Data & Sync.
+  bool get restoreOfferPending => _restoreOfferPending;
 
   DateTime? get lastSyncAt {
     final value = _preferences.getInt(_lastSyncKey);
@@ -95,6 +104,7 @@ class GoogleDriveSyncController with ChangeNotifier {
 
   Future<void> _initialize() async {
     _authSubscription = _auth.authenticationChanges.listen((signedIn) {
+      if (signedIn) _offerRestoreIfNew();
       notifyListeners();
       if (signedIn &&
           automaticSyncEnabled &&
@@ -116,10 +126,44 @@ class GoogleDriveSyncController with ChangeNotifier {
       await _auth.initialize(restoreMobileSession: automaticSyncEnabled);
     }
 
+    if (signedIn) _offerRestoreIfNew();
     notifyListeners();
     if (signedIn && automaticSyncEnabled && _model != null) {
       scheduleSync(_model!);
     }
+  }
+
+  void _offerRestoreIfNew() {
+    if (!signedIn || automaticSyncEnabled || _restoreOfferPending) return;
+    if (_model?.onboardingCompleted ?? true) return;
+    if (_preferences.getBool(_restoreOfferDismissedKey) ?? false) return;
+    _restoreOfferPending = true;
+  }
+
+  /// Ends the current offer. [remember] stops it from returning on later
+  /// sign-ins, for someone who chose to set this device up another way.
+  Future<void> dismissRestoreOffer({bool remember = false}) async {
+    _restoreOfferPending = false;
+    if (remember) await _preferences.setBool(_restoreOfferDismissedKey, true);
+    notifyListeners();
+  }
+
+  /// Looks for the Drive copy, asking for Drive access if needed.
+  ///
+  /// On the web, Google keeps Drive access only for the running page and can
+  /// ask for it only in response to a tap, so call this directly from the
+  /// button that starts a restore, before showing any other dialog.
+  Future<DriveConfigFile?> findDriveCopy() async {
+    DriveConfigFile? found;
+    await _run(() async {
+      final api = await _api(interactive: true);
+      try {
+        found = await api.findConfig();
+      } finally {
+        api.close();
+      }
+    });
+    return found;
   }
 
   Future<bool> signIn() async {
@@ -131,6 +175,7 @@ class GoogleDriveSyncController with ChangeNotifier {
       // through its refresh token; Android waits for another explicit action
       // rather than flashing Credential Manager over every launch.
       if (result) await _preferences.setBool(_connectedKey, true);
+      if (result) _offerRestoreIfNew();
       notifyListeners();
       return result;
     } catch (error) {
@@ -181,6 +226,8 @@ class GoogleDriveSyncController with ChangeNotifier {
     // just given up.
     await _preferences.remove(_connectedKey);
     await _preferences.remove(_lastSyncKey);
+    await _preferences.remove(_restoreOfferDismissedKey);
+    _restoreOfferPending = false;
     _error = null;
     notifyListeners();
   }
@@ -371,6 +418,7 @@ class GoogleDriveSyncController with ChangeNotifier {
   Future<void> _enable(String passphrase) async {
     await _secureValues.write(_passphraseKey, passphrase);
     await _preferences.setBool(_enabledKey, true);
+    _restoreOfferPending = false;
     await _recordSync();
   }
 

@@ -13,8 +13,12 @@ class WelcomeView extends StatelessWidget {
   final VoidCallback onImport;
   final VoidCallback onPreferences;
 
+  /// Signs in to Google or restores from Drive, when this build supports it.
+  final Widget? googleRestore;
+
   const WelcomeView({
     super.key,
+    this.googleRestore,
     required this.onAddServer,
     required this.onImport,
     required this.onPreferences,
@@ -71,16 +75,21 @@ class WelcomeView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('You will need', style: theme.textTheme.titleSmall),
+                        Text(
+                          'You will need',
+                          style: theme.textTheme.titleSmall,
+                        ),
                         const SizedBox(height: 8),
                         const _Requirement(
                           icon: Icons.dns_outlined,
-                          text: 'A server address it can reach, over Tailscale, '
+                          text:
+                              'A server address it can reach, over Tailscale, '
                               'a VPN or a LAN.',
                         ),
                         const _Requirement(
                           icon: Icons.key_outlined,
-                          text: 'The bridge secret key, or the RCON password for '
+                          text:
+                              'The bridge secret key, or the RCON password for '
                               'a direct Java connection.',
                         ),
                       ],
@@ -101,6 +110,16 @@ class WelcomeView extends StatelessWidget {
                   icon: const Icon(Icons.download_outlined),
                   label: const Text('Import from another device'),
                 ),
+                if (googleRestore != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Saved your servers to Google Drive?',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Center(child: googleRestore),
+                ],
                 const SizedBox(height: 20),
                 Text(
                   'No server yet?',

@@ -10,6 +10,7 @@ import 'package:admincraft/models/model.dart';
 import 'package:admincraft/models/server_profile.dart';
 import 'package:admincraft/services/connection_service.dart';
 import 'package:admincraft/services/connection_platform_capabilities.dart';
+import 'package:admincraft/services/google_auth_provider_base.dart';
 import 'package:admincraft/services/persistence_service.dart';
 import 'package:admincraft/utils/toast_utils.dart';
 import 'package:admincraft/views/server_editor_view.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 void main() {
   Future<void> pumpApp(
@@ -30,6 +32,7 @@ void main() {
     ConnectionService? connectionService,
     ConnectionPlatformCapabilities capabilities =
         currentConnectionPlatformCapabilities,
+    GoogleAuthProvider? driveAuth,
   }) async {
     SharedPreferences.setMockInitialValues({
       if (withServer) 'onboardingCompleted': true,
@@ -54,7 +57,7 @@ void main() {
             ),
           ),
           ChangeNotifierProvider(
-            create: (_) => GoogleDriveSyncController(prefs),
+            create: (_) => GoogleDriveSyncController(prefs, auth: driveAuth),
           ),
           ChangeNotifierProvider(create: (_) => NotificationController(prefs)),
         ],
@@ -63,6 +66,35 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('signing in from the welcome screen offers a Drive restore', (
+    tester,
+  ) async {
+    final auth = _SignInAuth();
+    await pumpApp(
+      tester,
+      const Size(390, 844),
+      withServer: false,
+      driveAuth: auth,
+    );
+
+    expect(find.byType(WelcomeView), findsOneWidget);
+    expect(find.text('Saved your servers to Google Drive?'), findsOneWidget);
+    await tester.ensureVisible(find.text('Restore from Google Drive'));
+    await tester.tap(find.text('Restore from Google Drive'));
+    await tester.pumpAndSettle();
+
+    expect(auth.signInCalls, 1);
+    expect(find.text('Restore your servers?'), findsOneWidget);
+    expect(find.textContaining('player@example.com'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Declining leaves the welcome screen as it was, with a way back.
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restore your servers?'), findsNothing);
+    expect(find.text('Restore from Google Drive'), findsOneWidget);
+  });
 
   testWidgets('desktop workspace renders without layout errors', (
     tester,
@@ -871,4 +903,47 @@ class _NoopConnectionService extends ConnectionService {
   Future<void> connect(Model model, {bool reconnect = false}) async {
     connectCalls++;
   }
+}
+
+/// A non-web provider whose sign-in succeeds when asked.
+class _SignInAuth implements GoogleAuthProvider {
+  bool _signedIn = false;
+  int signInCalls = 0;
+
+  @override
+  bool get configured => true;
+
+  @override
+  bool get signedIn => _signedIn;
+
+  @override
+  String? get email => 'player@example.com';
+
+  @override
+  Stream<bool> get authenticationChanges => const Stream.empty();
+
+  @override
+  Future<void> initialize({bool restoreMobileSession = true}) async {}
+
+  @override
+  Future<bool> restoreSession() async => _signedIn;
+
+  @override
+  Future<bool> signIn() async {
+    signInCalls++;
+    return _signedIn = true;
+  }
+
+  @override
+  Widget? buildSignInButton() => null;
+
+  @override
+  Future<http.Client?> authenticatedClient({required bool interactive}) async =>
+      null;
+
+  @override
+  Future<void> signOut() async => _signedIn = false;
+
+  @override
+  void dispose() {}
 }
