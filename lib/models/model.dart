@@ -436,6 +436,18 @@ class Model with ChangeNotifier {
     await AndroidWidgetService.update(selectedServer, _world);
   }
 
+  /// Saves the player-facing address separately from the management bridge.
+  Future<void> setGameJoinDetails(String host, int port) async {
+    _servers = _servers
+        .map(
+          (server) => server.id == _selectedServerId
+              ? server.copyWith(gameHost: host.trim(), gamePort: port)
+              : server,
+        )
+        .toList();
+    await _persistServers();
+  }
+
   Future<void> setMaxOutputLines(int lines) async {
     await _updatePersistenceService(
       () => _persistenceService.saveMaxOutLines(lines),

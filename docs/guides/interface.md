@@ -13,6 +13,10 @@ or quiet status requests and can take a moment to appear after connecting.
 Use the server picker in the title bar to change servers. Each profile keeps
 its own console transcript and connection settings.
 
+The **How to join** card lets you save the Minecraft game address and port for
+each server and copy instructions to share. This is separate from the Admincraft
+bridge address and never includes the management secret.
+
 ## Console
 
 **Console** shows server output and accepts commands. Useful controls include:
