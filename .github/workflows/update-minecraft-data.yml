@@ -36,6 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The pull request is pushed with MINECRAFT_DATA_TOKEN; a stored
+          # GITHUB_TOKEN would take precedence and be refused.
+          persist-credentials: false
 
       - name: Prepare a work folder outside the checkout
         run: echo "WORK=$RUNNER_TEMP/minecraft" >> "$GITHUB_ENV"
