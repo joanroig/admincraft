@@ -104,6 +104,14 @@ recreates only the `websocket` container, and removes its superseded image. It
 never updates Minecraft or any unrelated service. Existing app connections may
 briefly reconnect while the bridge is replaced.
 
+If one machine runs separate Bedrock and Java bridge containers, a Watchtower
+instance must select **both** container names. For example, when they are named
+`websocket` and `websocket-java`, use `--cleanup --interval 86400 websocket
+websocket-java`. Explicit names keep Minecraft and unrelated containers out of
+the updater; a container explicitly labelled `com.centurylinklabs.watchtower.enable=false`
+is still excluded. If using `--label-enable` instead, both containers also need
+the enable label. Restarting a bridge briefly disconnects its app sessions.
+
 Automatic bridge updates are on by default. To opt out, create a `.env` file
 beside the Compose file before starting the stack:
 
