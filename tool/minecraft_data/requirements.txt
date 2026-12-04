@@ -1,2 +1,2 @@
 # Used by render_icons.py.
-Pillow==12.3.0
+Pillow==13.0.0
