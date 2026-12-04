@@ -14,6 +14,8 @@ class ServerProfile {
   final MinecraftEdition edition;
   final String iconAsset;
   final String customIconBase64;
+  final String gameHost;
+  final int? gamePort;
 
   const ServerProfile({
     required this.id,
@@ -26,6 +28,8 @@ class ServerProfile {
     this.edition = MinecraftEdition.bedrock,
     this.iconAsset = 'docs/logo/variants/dirt.png',
     this.customIconBase64 = '',
+    this.gameHost = '',
+    this.gamePort,
   });
 
   factory ServerProfile.empty(String id) => ServerProfile(
@@ -51,6 +55,8 @@ class ServerProfile {
     MinecraftEdition? edition,
     String? iconAsset,
     String? customIconBase64,
+    String? gameHost,
+    int? gamePort,
   }) {
     return ServerProfile(
       id: id,
@@ -63,6 +69,8 @@ class ServerProfile {
       edition: edition ?? this.edition,
       iconAsset: iconAsset ?? this.iconAsset,
       customIconBase64: customIconBase64 ?? this.customIconBase64,
+      gameHost: gameHost ?? this.gameHost,
+      gamePort: gamePort ?? this.gamePort,
     );
   }
 
@@ -81,6 +89,8 @@ class ServerProfile {
     'security': security.name,
     'edition': edition.name,
     'iconAsset': iconAsset,
+    if (gameHost.isNotEmpty) 'gameHost': gameHost,
+    if (gamePort != null) 'gamePort': gamePort,
     if (customIconBase64.isNotEmpty) 'customIconBase64': customIconBase64,
   };
 
@@ -106,6 +116,8 @@ class ServerProfile {
       ),
       iconAsset: json['iconAsset'] as String? ?? 'docs/logo/variants/dirt.png',
       customIconBase64: json['customIconBase64'] as String? ?? '',
+      gameHost: json['gameHost'] as String? ?? '',
+      gamePort: json['gamePort'] as int?,
     );
   }
 }
